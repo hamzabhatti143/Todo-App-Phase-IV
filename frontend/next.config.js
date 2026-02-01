@@ -15,9 +15,6 @@ const nextConfig = {
   },
 
   productionBrowserSourceMaps: false,
-
-  // ✅ MUST be top-level in Next 16
-  optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
 }
 
 module.exports = nextConfig

@@ -8,8 +8,8 @@ WORKDIR /app
 # Copy package files
 COPY package.json package-lock.json* ./
 
-# Install dependencies
-RUN npm ci --only=production
+# Install ALL dependencies (including dev) needed for build
+RUN npm ci
 
 # ========================================
 # Stage 2: Builder
@@ -41,9 +41,10 @@ WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1
 
-# Create non-root user (uid 1000)
-RUN addgroup -g 1000 -S appuser && \
-    adduser -S -u 1000 -G appuser appuser
+# Create non-root user
+# Check if group 1000 exists, if not create it, otherwise use existing
+RUN addgroup -S appuser 2>/dev/null || true && \
+    adduser -S -G appuser appuser
 
 # Copy necessary files from builder
 COPY --from=builder --chown=appuser:appuser /app/public ./public

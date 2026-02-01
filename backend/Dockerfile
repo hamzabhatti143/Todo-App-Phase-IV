@@ -1,18 +1,19 @@
 # ========================================
 # Stage 1: Builder
 # ========================================
-FROM python:3.11-alpine AS builder
+FROM python:3.11-slim AS builder
 
 # Set work directory
 WORKDIR /app
 
 # Install build dependencies
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
-    musl-dev \
-    postgresql-dev \
+    g++ \
+    libpq-dev \
     python3-dev \
-    libffi-dev
+    libffi-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements and install Python dependencies
 COPY requirements.txt .
