@@ -1,0 +1,21 @@
+{{- if .Values.postgresql.enabled }}
+# Headless service for StatefulSet pod discovery
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "todo-chatbot.fullname" . }}-postgresql-headless
+  namespace: {{ include "todo-chatbot.namespace" . }}
+  labels:
+    {{- include "todo-chatbot.postgresql.labels" . | nindent 4 }}
+    component: database
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    {{- include "todo-chatbot.postgresql.selectorLabels" . | nindent 4 }}
+  ports:
+  - name: postgresql
+    port: {{ .Values.postgresql.service.port }}
+    targetPort: {{ .Values.postgresql.service.port }}
+    protocol: TCP
+{{- end }}

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: todo-chatbot-quota
+  namespace: todo-chatbot
+spec:
+  hard:
+    requests.cpu: "2000m"
+    requests.memory: "2Gi"
+    limits.cpu: "4000m"
+    limits.memory: "6Gi"
+    requests.storage: "20Gi"
+    persistentvolumeclaims: "5"
+    pods: "20"
+    services: "10"

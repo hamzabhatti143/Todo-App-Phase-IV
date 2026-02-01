@@ -1,0 +1,39 @@
+# Patterns to ignore when building packages.
+# This supports shell glob matching, relative path matching, and
+# negation (prefixed with !). Only one pattern per line.
+
+# Common VCS files
+.git/
+.gitignore
+.gitattributes
+.hg/
+.hgignore
+.svn/
+.bzr/
+.bzrignore
+CVS
+.DS_Store
+
+# Editor files
+*.swp
+*.bak
+*.tmp
+*.orig
+*~
+.vscode/
+.idea/
+*.iml
+
+# Documentation (if you want to exclude README from package)
+# README.md
+
+# CI/CD files
+.github/
+.gitlab-ci.yml
+.travis.yml
+
+# Test files
+test/
+tests/
+*.test.yaml
+*.test.yml

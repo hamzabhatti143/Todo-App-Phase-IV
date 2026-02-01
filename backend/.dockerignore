@@ -1,0 +1,64 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.mypy_cache/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment files (use secrets in K8s instead)
+.env
+.env.local
+.env.*.local
+
+# Development files
+*.log
+*.pot
+*.pyc
+
+# Documentation
+*.md
+docs/
+specs/
+
+# Test files
+tests/
+test_*.py
+*_test.py
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+
+# Database files (not needed in container)
+*.db
+*.sqlite
+*.sqlite3
+
+# Alembic (migrations run separately)
+alembic.ini
+migrations/

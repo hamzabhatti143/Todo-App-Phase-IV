@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
 
+  // Enable standalone output for containerized deployments
+  output: 'standalone',
+
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },

@@ -1,0 +1,36 @@
+apiVersion: v2
+name: todo-chatbot
+description: A Helm chart for deploying the Todo Chatbot application to Kubernetes
+type: application
+
+# Chart version (follows SemVer)
+version: 1.0.0
+
+# Application version
+appVersion: "1.0.0"
+
+keywords:
+  - todo
+  - chatbot
+  - fastapi
+  - nextjs
+  - postgresql
+  - ai
+
+maintainers:
+  - name: Todo Chatbot Team
+    email: team@example.com
+
+home: https://github.com/yourusername/todo-fullstack-web
+sources:
+  - https://github.com/yourusername/todo-fullstack-web
+
+# Minimum Kubernetes version required
+kubeVersion: ">=1.28.0"
+
+# Dependencies (none - using custom PostgreSQL StatefulSet)
+dependencies: []
+
+annotations:
+  category: Application
+  licenses: MIT

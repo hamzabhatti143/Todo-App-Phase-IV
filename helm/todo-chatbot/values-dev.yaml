@@ -1,0 +1,76 @@
+# Development-specific overrides for todo-chatbot
+# Usage: helm install todo-chatbot ./helm/todo-chatbot -f ./helm/todo-chatbot/values-dev.yaml
+
+# Reduce replica counts for local development
+backend:
+  replicaCount: 1
+
+  # Lower resource requirements for development
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "250m"
+
+  env:
+    LOG_LEVEL: "DEBUG"
+    CORS_ORIGINS: "http://localhost:3000,http://todo-app.local,http://frontend-service:3000"
+
+  # Faster health checks for development
+  healthCheck:
+    liveness:
+      initialDelaySeconds: 5
+      periodSeconds: 5
+    readiness:
+      initialDelaySeconds: 3
+      periodSeconds: 3
+    startup:
+      failureThreshold: 20
+
+frontend:
+  replicaCount: 1
+
+  # Lower resource requirements for development
+  resources:
+    requests:
+      memory: "64Mi"
+      cpu: "50m"
+    limits:
+      memory: "128Mi"
+      cpu: "100m"
+
+  env:
+    # Use Minikube IP or localhost for development
+    NEXT_PUBLIC_API_URL: "http://todo-app.local/api"
+    NEXT_PUBLIC_BACKEND_URL: "http://backend-service:8000"
+    BETTER_AUTH_URL: "http://todo-app.local"
+
+postgresql:
+  # Smaller storage for development
+  persistence:
+    size: 1Gi
+
+  # Lower resource requirements
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+
+  healthCheck:
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+# Resource quota for development namespace
+resourceQuota:
+  hard:
+    requests.cpu: "2"
+    requests.memory: "2Gi"
+    limits.cpu: "4"
+    limits.memory: "4Gi"
+    persistentvolumeclaims: "3"
+    services: "10"

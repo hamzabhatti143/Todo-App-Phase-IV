@@ -1,0 +1,94 @@
+{{- if .Values.postgresql.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "todo-chatbot.fullname" . }}-postgresql
+  namespace: {{ include "todo-chatbot.namespace" . }}
+  labels:
+    {{- include "todo-chatbot.postgresql.labels" . | nindent 4 }}
+    component: database
+spec:
+  serviceName: {{ include "todo-chatbot.fullname" . }}-postgresql-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "todo-chatbot.postgresql.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todo-chatbot.postgresql.selectorLabels" . | nindent 8 }}
+        component: database
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+      - name: postgresql
+        image: "{{ .Values.postgresql.image.repository }}:{{ .Values.postgresql.image.tag }}"
+        imagePullPolicy: {{ .Values.postgresql.image.pullPolicy }}
+        ports:
+        - name: postgresql
+          containerPort: {{ .Values.postgresql.service.port }}
+          protocol: TCP
+        env:
+        - name: POSTGRES_DB
+          value: {{ .Values.postgresql.env.POSTGRES_DB | quote }}
+        - name: POSTGRES_USER
+          value: {{ .Values.postgresql.env.POSTGRES_USER | quote }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "todo-chatbot.fullname" . }}-postgresql-secrets
+              key: POSTGRES_PASSWORD
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: postgresql-data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          {{- toYaml .Values.postgresql.resources | nindent 10 }}
+        {{- if .Values.postgresql.healthCheck.enabled }}
+        startupProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U {{ .Values.postgresql.env.POSTGRES_USER }}
+          initialDelaySeconds: {{ .Values.postgresql.healthCheck.initialDelaySeconds }}
+          periodSeconds: {{ .Values.postgresql.healthCheck.periodSeconds }}
+          timeoutSeconds: {{ .Values.postgresql.healthCheck.timeoutSeconds }}
+          successThreshold: 1
+          failureThreshold: 12
+        livenessProbe:
+          exec:
+            command: {{- toYaml .Values.postgresql.healthCheck.command | nindent 12 }}
+          initialDelaySeconds: 30
+          periodSeconds: {{ .Values.postgresql.healthCheck.periodSeconds }}
+          timeoutSeconds: {{ .Values.postgresql.healthCheck.timeoutSeconds }}
+          successThreshold: 1
+          failureThreshold: {{ .Values.postgresql.healthCheck.failureThreshold }}
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U {{ .Values.postgresql.env.POSTGRES_USER }} -d {{ .Values.postgresql.env.POSTGRES_DB }}
+          initialDelaySeconds: {{ .Values.postgresql.healthCheck.initialDelaySeconds }}
+          periodSeconds: {{ .Values.postgresql.healthCheck.periodSeconds }}
+          timeoutSeconds: {{ .Values.postgresql.healthCheck.timeoutSeconds }}
+          successThreshold: 1
+          failureThreshold: {{ .Values.postgresql.healthCheck.failureThreshold }}
+        {{- end }}
+  {{- if .Values.postgresql.persistence.enabled }}
+  volumeClaimTemplates:
+  - metadata:
+      name: postgresql-data
+      labels:
+        {{- include "todo-chatbot.postgresql.labels" . | nindent 8 }}
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: {{ .Values.postgresql.persistence.storageClass | quote }}
+      resources:
+        requests:
+          storage: {{ .Values.postgresql.persistence.size }}
+  {{- end }}
+{{- end }}

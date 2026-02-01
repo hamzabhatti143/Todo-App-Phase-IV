@@ -1,0 +1,183 @@
+# Default values for todo-chatbot
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global settings
+global:
+  nameOverride: ""
+  fullnameOverride: ""
+  namespace: todo-chatbot
+
+# Backend configuration
+backend:
+  replicaCount: 2
+
+  image:
+    repository: todo-backend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  env:
+    DATABASE_URL: "postgresql://postgres:postgres@postgres-service:5432/todo_db"
+    PORT: "8000"
+    HOST: "0.0.0.0"
+    LOG_LEVEL: "INFO"
+    LOG_FORMAT: "json"
+    WORKERS: "4"
+    KEEP_ALIVE: "60"
+    CORS_ORIGINS: "http://frontend-service:3000,http://todo-app.local"
+    JWT_ALGORITHM: "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+    GEMINI_MODEL: "gemini-2.0-flash"
+    GEMINI_TEMPERATURE: "0.7"
+    GEMINI_MAX_TOKENS: "1024"
+    GEMINI_RATE_LIMIT: "100"
+    GEMINI_TIMEOUT: "30"
+    RATE_LIMIT_CHAT: "10/minute"
+    RATE_LIMIT_AGENT: "5/minute"
+
+  secrets:
+    # These should be overridden in production
+    BETTER_AUTH_SECRET: "change-me-in-production-min-32-chars"
+    JWT_SECRET_KEY: "change-me-in-production-min-32-chars"
+    GEMINI_API_KEY: "your-gemini-api-key-here"
+
+  healthCheck:
+    liveness:
+      enabled: true
+      path: /health
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    readiness:
+      enabled: true
+      path: /health/ready
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 3
+    startup:
+      enabled: true
+      path: /health/startup
+      initialDelaySeconds: 0
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 30
+
+# Frontend configuration
+frontend:
+  replicaCount: 2
+
+  image:
+    repository: todo-frontend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 3000
+
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "200m"
+
+  env:
+    NEXT_PUBLIC_API_URL: "http://backend-service:8000"
+    NEXT_PUBLIC_BACKEND_URL: "http://backend-service:8000"
+    BETTER_AUTH_URL: "http://frontend-service:3000"
+    PORT: "3000"
+    HOST: "0.0.0.0"
+    NODE_ENV: "production"
+    NEXT_PUBLIC_HEALTH_ENDPOINT: "/api/health"
+    NEXT_PUBLIC_HEALTH_READY_ENDPOINT: "/api/health/ready"
+
+  secrets:
+    # These should be overridden in production
+    BETTER_AUTH_SECRET: "change-me-in-production-min-32-chars"
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 5432
+
+  persistence:
+    enabled: true
+    storageClass: "standard"
+    size: 2Gi
+
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "200m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  env:
+    POSTGRES_DB: "todo_db"
+    POSTGRES_USER: "postgres"
+
+  secrets:
+    POSTGRES_PASSWORD: "postgres"
+
+  healthCheck:
+    enabled: true
+    command: ["pg_isready", "-U", "postgres"]
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: todo-app.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend-service
+          port: 3000
+        - path: /api
+          pathType: Prefix
+          service: backend-service
+          port: 8000
+
+# Resource quota for namespace
+resourceQuota:
+  enabled: true
+  hard:
+    requests.cpu: "4"
+    requests.memory: "4Gi"
+    limits.cpu: "8"
+    limits.memory: "8Gi"
+    persistentvolumeclaims: "5"
+    services: "10"

@@ -1,12 +1,20 @@
 <!--
 Sync Impact Report:
-- Version: 1.0.0 (Initial ratification)
-- Principles added: 10 core principles established
-- Sections added: Architecture & Stack, Security Standards, Development Workflow, Documentation Requirements
-- Templates status:
-  ✅ plan-template.md - Constitution Check section aligns with new principles
-  ✅ spec-template.md - Requirements structure matches constitution standards
-  ✅ tasks-template.md - Task categorization reflects principle-driven workflow
+- Version: 1.0.0 → 1.1.0 (MINOR bump - new Phase IV principles added)
+- Principles modified:
+  - Added: XI. Cloud-Native First
+  - Added: XII. Infrastructure as Code
+  - Added: XIII. AI-Assisted DevOps
+  - Added: XIV. Kubernetes Deployment Standards
+  - Added: XV. Container Security & Optimization
+- Sections added:
+  - Phase IV: Kubernetes Deployment (under Features to Implement)
+  - AI DevOps Tools (under Architecture & Stack)
+  - Deployment Documentation (under Documentation Requirements)
+- Templates requiring updates:
+  ✅ plan-template.md - Constitution Check aligns with new deployment principles
+  ✅ spec-template.md - Requirements structure accommodates infrastructure features
+  ✅ tasks-template.md - Task categorization supports deployment phases
 - Follow-up TODOs: None - all placeholders filled
 -->
 
@@ -21,9 +29,10 @@ The project MUST be organized as a monorepo with clear separation of concerns:
 - `backend/` - FastAPI application
 - `specs/` - Spec-Kit Plus specifications organized by type
 - `.claude/` - Agent configurations for specialized development
+- `k8s/` - Kubernetes manifests and Helm charts (Phase IV)
 - `docker-compose.yml` - Development environment orchestration
 
-**Rationale**: Monorepo enables atomic cross-stack changes, shared tooling, and unified versioning while maintaining clear boundaries between frontend, backend, and specifications.
+**Rationale**: Monorepo enables atomic cross-stack changes, shared tooling, and unified versioning while maintaining clear boundaries between frontend, backend, specifications, and infrastructure.
 
 ### II. Code Quality Standards (NON-NEGOTIABLE)
 
@@ -127,13 +136,20 @@ Development MUST leverage specialized agents:
 - **@api-integration-specialist**: Frontend-backend integration testing
 - **@documentation-writer**: Documentation maintenance
 - **@deployment-specialist**: Environment and deployment configuration
+- **@k8s-architect**: Kubernetes architecture and deployment design (Phase IV)
+- **@deployment-manager**: Orchestrates deployments using AI DevOps tools (Phase IV)
+- **@verification-lead**: Post-deployment verification and testing (Phase IV)
 
 **Auto-invoke Skills**:
 - **monorepo-navigation**: Auto-navigate between frontend/backend
 - **spec-kit-integration**: Auto-reference specs before implementation
 - **jwt-auth-workflow**: Auto-handle JWT authentication patterns
+- **gordon-docker**: Docker AI operations (Phase IV)
+- **kubectl-ai**: Kubernetes AI operations (Phase IV)
+- **kagent-ops**: Cluster analysis and optimization (Phase IV)
+- **minikube-ops**: Local Kubernetes cluster management (Phase IV)
 
-**Rationale**: Specialized agents encode domain expertise and ensure consistent patterns across the codebase.
+**Rationale**: Specialized agents encode domain expertise and ensure consistent patterns across the codebase and infrastructure.
 
 ### X. Testing & Quality Gates
 
@@ -147,6 +163,74 @@ Before marking any feature complete:
 - **Documentation**: MUST update README, CLAUDE.md, and specs
 
 **Rationale**: Quality gates prevent bugs from reaching production and ensure all code meets constitution standards.
+
+### XI. Cloud-Native First (Phase IV)
+
+All infrastructure solutions MUST follow cloud-native principles:
+- **Containerization**: All services MUST run in containers (Docker)
+- **Orchestration**: Kubernetes for all production deployments
+- **Declarative Configuration**: Infrastructure as YAML manifests
+- **Stateless Services**: Application state externalized to databases
+- **Health Checks**: Liveness and readiness probes MUST be defined
+- **Resource Limits**: CPU and memory limits MUST be specified
+- **12-Factor App**: Follow twelve-factor app methodology
+
+**Rationale**: Cloud-native architecture enables portability, scalability, and resilience. Declarative configuration ensures reproducibility.
+
+### XII. Infrastructure as Code (Phase IV - NON-NEGOTIABLE)
+
+All infrastructure MUST be declarative and version-controlled:
+- **Containerization**: Dockerfiles in `backend/` and `frontend/` directories
+- **Orchestration**: Kubernetes manifests in `k8s/` directory
+- **Package Management**: Helm charts for application deployment
+- **Version Control**: All manifests committed to Git repository
+- **No Manual Configuration**: Console/CLI manual operations prohibited
+- **Reproducibility**: Any environment MUST be recreatable from Git
+
+**Rationale**: Infrastructure as Code enables version control, peer review, rollback capability, and consistent environments.
+
+### XIII. AI-Assisted DevOps (Phase IV - NON-NEGOTIABLE)
+
+All DevOps operations MUST leverage AI tools when possible:
+- **Docker Operations**: Use Gordon AI Agent for Dockerfile generation, optimization, and troubleshooting
+- **Kubernetes Deployments**: Use kubectl-ai for deployment operations and scaling
+- **Cluster Analysis**: Use Kagent for health monitoring and optimization
+- **Progressive Workflow**: develop → build → deploy → verify
+- **Documentation**: Record all AI interactions and prompts
+- **Learning**: Capture successful patterns for reuse
+
+**Zero manual coding applies to infrastructure**. All Dockerfiles, manifests, and charts MUST be AI-generated.
+
+**Rationale**: AI-assisted DevOps ensures best practices, reduces errors, and maintains consistency. Documentation of AI interactions enables learning and troubleshooting.
+
+### XIV. Kubernetes Deployment Standards (Phase IV)
+
+All Kubernetes deployments MUST follow these standards:
+- **Namespace Isolation**: Dedicated namespace for todo-chatbot application
+- **Resource Quotas**: Namespace quotas defined for CPU and memory
+- **Deployment Strategy**: Rolling updates with zero downtime
+- **Service Discovery**: Kubernetes Services for internal communication
+- **Ingress**: Ingress resources for external access
+- **ConfigMaps**: External configuration via ConfigMaps
+- **Secrets**: Sensitive data via Kubernetes Secrets
+- **Persistent Storage**: StatefulSets for stateful components (database)
+- **Labels**: Consistent labeling (app, component, version)
+
+**Rationale**: These standards ensure production-grade deployments with proper resource management, security, and operational characteristics.
+
+### XV. Container Security & Optimization (Phase IV)
+
+All container images MUST meet security and optimization standards:
+- **Base Images**: Use official, minimal base images (alpine, distroless)
+- **Multi-stage Builds**: Separate build and runtime stages
+- **Security Scanning**: Images MUST pass vulnerability scans
+- **Non-root User**: Containers MUST run as non-root user
+- **Image Size**: Optimize for minimal size (remove build tools, use .dockerignore)
+- **Layer Caching**: Optimize layer order for build performance
+- **Version Pinning**: Pin all dependency versions
+- **Health Endpoints**: Expose /health and /ready endpoints
+
+**Rationale**: Secure, optimized containers reduce attack surface, improve startup time, and minimize resource consumption.
 
 ## Architecture & Stack
 
@@ -173,16 +257,27 @@ Before marking any feature complete:
 **Development**:
 - Docker Compose (local environment)
 - Claude Code + Spec-Kit Plus
-- Specialized agents (8 agents + 3 skills)
+- Specialized agents (11 agents + 7 skills)
+
+**AI DevOps Tools (Phase IV)**:
+- Gordon (Docker AI Agent) - Dockerfile generation and optimization
+- kubectl-ai - Kubernetes deployment automation
+- Kagent - Cluster health analysis and optimization
+- Minikube - Local Kubernetes development cluster
+
+**Container & Orchestration (Phase IV)**:
+- Docker Desktop 4.53+ (with Gordon enabled)
+- Kubernetes (Minikube for local, production-ready manifests)
+- Helm 3+ (package management)
 
 ### Project Structure
 
 ```
 todo-fullstack-web/
 ├── .claude/                 # Agent configurations
-│   ├── agents/             # Development agents
-│   ├── subagents/          # Sub-agents (reviewer, docs, etc.)
-│   ├── skills/             # Auto-invoke skills
+│   ├── agents/             # Development agents (k8s-architect, deployment-manager, etc.)
+│   ├── subagents/          # Sub-agents (docker-specialist, helm-expert, kubectl-operator, etc.)
+│   ├── skills/             # Auto-invoke skills (gordon-docker, kubectl-ai, kagent-ops, etc.)
 │   └── commands/           # Custom workflows
 ├── .specify/               # Spec-Kit Plus configuration
 │   ├── memory/
@@ -199,14 +294,29 @@ todo-fullstack-web/
 │   ├── app/                # App Router pages
 │   ├── components/         # React components
 │   ├── lib/                # API client, utilities
-│   └── types/              # TypeScript types
+│   ├── types/              # TypeScript types
+│   └── Dockerfile          # Frontend container (Phase IV)
 ├── backend/                # FastAPI application
 │   ├── app/
 │   │   ├── models.py       # SQLModel models
 │   │   ├── schemas.py      # Pydantic schemas
 │   │   ├── auth.py         # JWT verification
 │   │   └── routes/         # API endpoints
-│   └── alembic/            # Database migrations
+│   ├── alembic/            # Database migrations
+│   └── Dockerfile          # Backend container (Phase IV)
+├── k8s/                    # Kubernetes manifests (Phase IV)
+│   ├── namespace.yaml      # Namespace definition
+│   ├── configmap.yaml      # Configuration
+│   ├── secrets.yaml        # Sensitive data
+│   ├── backend/            # Backend deployment
+│   ├── frontend/           # Frontend deployment
+│   ├── database/           # PostgreSQL StatefulSet
+│   └── ingress.yaml        # External access
+├── helm/                   # Helm charts (Phase IV)
+│   └── todo-chatbot/       # Application chart
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
 ├── docker-compose.yml      # Dev environment
 ├── CLAUDE.md               # Development workflow
 └── README.md               # Project overview
@@ -238,6 +348,15 @@ todo-fullstack-web/
 - **Secrets Management**: NO hardcoded secrets; use environment variables
 - **Database**: SSL required for all Neon connections
 - **Logging**: Never log passwords, tokens, or sensitive user data
+
+### Container Security (Phase IV)
+
+- **Base Images**: Official minimal images only (alpine, distroless)
+- **Vulnerability Scanning**: All images MUST pass security scans
+- **Non-root Execution**: Containers MUST run as non-root user
+- **Secrets**: Kubernetes Secrets for sensitive data (never in images)
+- **Network Policies**: Restrict pod-to-pod communication
+- **Image Signing**: Verify image signatures before deployment
 
 ## Development Workflow
 
@@ -283,6 +402,38 @@ todo-fullstack-web/
    @documentation-writer update docs for [feature]
    ```
 
+### Kubernetes Deployment Workflow (Phase IV)
+
+1. **Architecture Design**: Design deployment strategy
+   ```
+   @k8s-architect design deployment for [application]
+   ```
+
+2. **Containerization**: Create optimized Dockerfiles
+   ```
+   @docker-specialist create Dockerfiles for frontend and backend
+   ```
+
+3. **Generate Manifests**: Create Kubernetes manifests
+   ```
+   @helm-expert create Helm chart for todo-chatbot
+   ```
+
+4. **Deploy**: Execute deployment
+   ```
+   @deployment-manager deploy todo-chatbot to minikube
+   ```
+
+5. **Verify**: Validate deployment health
+   ```
+   @verification-lead verify todo-chatbot deployment
+   ```
+
+6. **Monitor**: Analyze cluster health
+   ```
+   @kagent-analyst analyze cluster health and optimize
+   ```
+
 ### Environment Setup
 
 **Frontend** (`.env.local`):
@@ -297,13 +448,14 @@ BETTER_AUTH_URL=http://localhost:3000
 DATABASE_URL=postgresql://user:password@host/db?sslmode=require
 BETTER_AUTH_SECRET=<same as frontend>
 CORS_ORIGINS=http://localhost:3000
+GEMINI_API_KEY=<google gemini api key>
 ```
 
 **CRITICAL**: `BETTER_AUTH_SECRET` MUST be identical in frontend and backend.
 
 ### Running the Application
 
-**Full Stack**:
+**Full Stack (Docker Compose)**:
 ```bash
 docker-compose up
 ```
@@ -316,6 +468,18 @@ cd frontend && npm run dev
 **Backend Only**:
 ```bash
 cd backend && uvicorn app.main:app --reload
+```
+
+**Kubernetes (Minikube - Phase IV)**:
+```bash
+# Start Minikube cluster
+minikube start --cpus=4 --memory=8192
+
+# Deploy application
+helm install todo-chatbot ./helm/todo-chatbot
+
+# Access application
+minikube service todo-frontend -n todo-chatbot
 ```
 
 ## Documentation Requirements
@@ -347,6 +511,14 @@ cd backend && uvicorn app.main:app --reload
 - **specs/database/\*.md**: Database schema specifications (models, relationships)
 - **specs/ui/\*.md**: UI component specifications (wireframes, behavior)
 
+### Deployment Documentation (Phase IV)
+
+- **k8s/README.md**: Kubernetes deployment guide, manifest structure
+- **helm/README.md**: Helm chart usage, values customization
+- **DEPLOYMENT.md**: Deployment playbooks, troubleshooting guides
+- **AI_INTERACTIONS.md**: Record of AI agent prompts and iterations
+- **Dockerfile Comments**: Explain each stage and optimization
+
 ### Documentation Update Policy
 
 After EVERY feature implementation:
@@ -355,6 +527,7 @@ After EVERY feature implementation:
 3. Update CLAUDE.md if workflow changes
 4. Add/update inline documentation (JSDoc, docstrings)
 5. Verify OpenAPI docs reflect new endpoints
+6. Document infrastructure changes in deployment docs (Phase IV)
 
 ## Features to Implement
 
@@ -379,12 +552,60 @@ After EVERY feature implementation:
 - Error messages for validation failures
 - Success feedback for completed actions
 - Empty states for no tasks
+- AI-powered task assistant with Google Gemini 2.0 Flash
+- Conversational interface for task management
+- Conversation history and context
 
-### Phase 4: Data Isolation
-- User can only view own tasks
-- User can only modify own tasks
-- Unauthorized access returns 401
-- URL manipulation prevented via JWT verification
+### Phase 4: Local Kubernetes Deployment
+
+**Infrastructure Setup**:
+- Docker Desktop installation and Gordon enablement
+- Minikube cluster setup with proper resource allocation
+- kubectl and Helm installation
+- AI DevOps tools installation (kubectl-ai, Kagent)
+
+**Containerization**:
+- Multi-stage Dockerfile for FastAPI backend
+- Multi-stage Dockerfile for Next.js frontend
+- PostgreSQL container configuration
+- Image optimization and security scanning
+- .dockerignore files for build optimization
+
+**Kubernetes Resources**:
+- Namespace and resource quotas
+- ConfigMaps for application configuration
+- Secrets for sensitive data (DB credentials, API keys, JWT secret)
+- Backend Deployment with replicas and health checks
+- Frontend Deployment with replicas and health checks
+- Database StatefulSet with persistent volumes
+- Services for internal communication
+- Ingress for external access
+
+**Helm Chart**:
+- Chart.yaml with metadata and versioning
+- values.yaml with configurable parameters
+- Deployment templates for backend, frontend, database
+- Service templates
+- ConfigMap and Secret templates
+- Ingress template
+- Helper functions (_helpers.tpl)
+- NOTES.txt for post-installation guidance
+
+**Deployment Operations**:
+- Progressive deployment workflow (develop → test → deploy)
+- Health check verification
+- Rolling update strategy
+- Rollback procedures
+- Resource monitoring and optimization
+- Log aggregation and troubleshooting
+
+**Verification & Testing**:
+- Pod health verification
+- Service connectivity testing
+- Database persistence validation
+- End-to-end application testing
+- Performance baseline establishment
+- Resource utilization analysis
 
 All features MUST follow this constitution strictly.
 
@@ -422,4 +643,4 @@ Constitution versions follow semantic versioning:
 
 Agents and developers MUST reference `CLAUDE.md` for runtime development guidance. All agent configurations in `.claude/` MUST align with constitution principles.
 
-**Version**: 1.0.0 | **Ratified**: 2025-12-30 | **Last Amended**: 2025-12-30
+**Version**: 1.1.0 | **Ratified**: 2025-12-30 | **Last Amended**: 2026-01-31

@@ -74,45 +74,15 @@ async def test_logging():
     logger.error("TEST ERROR - This error should appear in logs")
     return {"status": "logged", "message": "Check server logs for test messages"}
 
-@app.get("/health")
-async def health_check():
-    """
-    Health check endpoint with database connectivity verification.
-
-    Returns:
-        200 OK if healthy with database connected
-        503 Service Unavailable if database is unreachable
-    """
-    from sqlmodel import Session, select, text
-    from app.database import engine
-
-    try:
-        # Try to execute a simple query to verify database connectivity
-        with Session(engine) as session:
-            session.exec(text("SELECT 1"))
-
-        return {
-            "status": "healthy",
-            "database": "connected"
-        }
-    except Exception as e:
-        # Database is unreachable
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "unhealthy",
-                "database": "disconnected",
-                "error": "Database connection failed"
-            }
-        )
-
 # Import and include routers
 from app.routes import auth_router, tasks_router, chat_router, conversations_router
+from app.routes.health import router as health_router
 
 app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
 app.include_router(tasks_router, prefix="/api", tags=["tasks"])
 app.include_router(chat_router, prefix="/api", tags=["chat"])
 app.include_router(conversations_router, prefix="/api", tags=["conversations"])
+app.include_router(health_router, tags=["health"])
 
 if __name__ == "__main__":
     import uvicorn

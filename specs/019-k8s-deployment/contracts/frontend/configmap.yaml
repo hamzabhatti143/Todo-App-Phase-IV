@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: todo-chatbot
+  labels:
+    app: frontend
+    component: config
+data:
+  # API endpoints
+  next_public_api_url: "http://backend-service:8000"
+  next_public_backend_url: "http://backend-service:8000"
+
+  # Better Auth
+  better_auth_url: "http://todo.local"
+
+  # Allowed domains
+  next_public_allowed_domains: "todo.local,backend-service"

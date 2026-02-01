@@ -59,7 +59,9 @@
       "Bash(then find /mnt/d/todo-fullstack-web/specs/016-gemini-agent/checklists -name \"*.md\" -type f)",
       "Bash(else echo \"No checklists directory\")",
       "Bash(npx eslint:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(if [ -d \"/mnt/d/todo-fullstack-web/specs/019-k8s-deployment/checklists\" ])",
+      "Bash(then find /mnt/d/todo-fullstack-web/specs/019-k8s-deployment/checklists -name \"*.md\" -type f)"
     ]
   }
 }
