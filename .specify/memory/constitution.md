@@ -1,21 +1,25 @@
 <!--
 Sync Impact Report:
-- Version: 1.0.0 → 1.1.0 (MINOR bump - new Phase IV principles added)
+- Version: 1.1.0 → 2.0.0 (MAJOR bump - Phase IV principles fundamentally change deployment workflow)
 - Principles modified:
-  - Added: XI. Cloud-Native First
-  - Added: XII. Infrastructure as Code
-  - Added: XIII. AI-Assisted DevOps
-  - Added: XIV. Kubernetes Deployment Standards
-  - Added: XV. Container Security & Optimization
+  - XIII. AI-Assisted DevOps: Enhanced with explicit secret management rules
+  - XIV. Kubernetes Deployment Standards: Added ConfigMap/Secret management details
+  - XV. Container Security & Optimization: Enhanced with secret scanning requirements
 - Sections added:
-  - Phase IV: Kubernetes Deployment (under Features to Implement)
-  - AI DevOps Tools (under Architecture & Stack)
-  - Deployment Documentation (under Documentation Requirements)
+  - XVI. Secret Management (NEW - Critical security principle)
+  - Secret Source of Truth (under Development Workflow)
+  - Secret Extraction Automation (under Development Workflow)
+  - Deployment Documentation: Added AI_INTERACTIONS.md requirement
+  - Environment Variables: Added SECRET_EXTRACTION.md documentation
 - Templates requiring updates:
-  ✅ plan-template.md - Constitution Check aligns with new deployment principles
-  ✅ spec-template.md - Requirements structure accommodates infrastructure features
-  ✅ tasks-template.md - Task categorization supports deployment phases
-- Follow-up TODOs: None - all placeholders filled
+  ✅ plan-template.md - Constitution Check now includes secret management validation
+  ✅ spec-template.md - Requirements structure supports infrastructure security
+  ✅ tasks-template.md - Task categorization includes secret extraction tasks
+- Follow-up TODOs: None - all placeholders filled with Phase IV requirements
+- Breaking Changes:
+  - All deployments MUST use automated secret extraction from backend/.env
+  - Manual secret entry is now PROHIBITED
+  - New documentation requirements for secret management
 -->
 
 # Todo Full-Stack Web Application Constitution
@@ -191,17 +195,18 @@ All infrastructure MUST be declarative and version-controlled:
 
 ### XIII. AI-Assisted DevOps (Phase IV - NON-NEGOTIABLE)
 
-All DevOps operations MUST leverage AI tools when possible:
+All DevOps operations MUST leverage AI tools when available:
 - **Docker Operations**: Use Gordon AI Agent for Dockerfile generation, optimization, and troubleshooting
 - **Kubernetes Deployments**: Use kubectl-ai for deployment operations and scaling
 - **Cluster Analysis**: Use Kagent for health monitoring and optimization
 - **Progressive Workflow**: develop → build → deploy → verify
-- **Documentation**: Record all AI interactions and prompts
+- **Documentation**: Record all AI interactions and prompts in `AI_INTERACTIONS.md`
 - **Learning**: Capture successful patterns for reuse
+- **Secret Management**: Automated extraction from `backend/.env` (NEVER manual entry)
 
 **Zero manual coding applies to infrastructure**. All Dockerfiles, manifests, and charts MUST be AI-generated.
 
-**Rationale**: AI-assisted DevOps ensures best practices, reduces errors, and maintains consistency. Documentation of AI interactions enables learning and troubleshooting.
+**Rationale**: AI-assisted DevOps ensures best practices, reduces errors, and maintains consistency. Documentation of AI interactions enables learning and troubleshooting. Automated secret extraction prevents credential leakage.
 
 ### XIV. Kubernetes Deployment Standards (Phase IV)
 
@@ -211,12 +216,14 @@ All Kubernetes deployments MUST follow these standards:
 - **Deployment Strategy**: Rolling updates with zero downtime
 - **Service Discovery**: Kubernetes Services for internal communication
 - **Ingress**: Ingress resources for external access
-- **ConfigMaps**: External configuration via ConfigMaps
-- **Secrets**: Sensitive data via Kubernetes Secrets
+- **ConfigMaps**: External configuration via ConfigMaps (non-sensitive data)
+- **Secrets**: Sensitive data via Kubernetes Secrets (extracted from backend/.env)
 - **Persistent Storage**: StatefulSets for stateful components (database)
 - **Labels**: Consistent labeling (app, component, version)
 
-**Rationale**: These standards ensure production-grade deployments with proper resource management, security, and operational characteristics.
+**Secret Creation**: All Kubernetes Secrets MUST be created programmatically by parsing `backend/.env` file. Manual secret creation is PROHIBITED.
+
+**Rationale**: These standards ensure production-grade deployments with proper resource management, security, and operational characteristics. Automated secret extraction ensures single source of truth.
 
 ### XV. Container Security & Optimization (Phase IV)
 
@@ -224,13 +231,49 @@ All container images MUST meet security and optimization standards:
 - **Base Images**: Use official, minimal base images (alpine, distroless)
 - **Multi-stage Builds**: Separate build and runtime stages
 - **Security Scanning**: Images MUST pass vulnerability scans
+- **Secret Scanning**: Images MUST NOT contain any secrets or .env files
 - **Non-root User**: Containers MUST run as non-root user
 - **Image Size**: Optimize for minimal size (remove build tools, use .dockerignore)
 - **Layer Caching**: Optimize layer order for build performance
 - **Version Pinning**: Pin all dependency versions
 - **Health Endpoints**: Expose /health and /ready endpoints
 
-**Rationale**: Secure, optimized containers reduce attack surface, improve startup time, and minimize resource consumption.
+**Rationale**: Secure, optimized containers reduce attack surface, improve startup time, and minimize resource consumption. Secret scanning prevents accidental credential exposure.
+
+### XVI. Secret Management (Phase IV - NON-NEGOTIABLE)
+
+All secrets MUST be managed through a single source of truth with automated extraction:
+
+**Single Source of Truth**:
+- **File**: `backend/.env` is the ONLY location for secrets
+- **Required Secrets**:
+  - `DATABASE_URL` - PostgreSQL connection string with credentials
+  - `BETTER_AUTH_SECRET` - JWT signing key
+  - `JWT_SECRET_KEY` - Additional JWT key
+  - `OPENAI_API_KEY` or `GEMINI_API_KEY` - AI service credentials
+- **Format**: Standard .env format (KEY=value)
+
+**Automated Extraction Rules**:
+1. MUST read secrets from `backend/.env` file programmatically
+2. MUST parse `DATABASE_URL` to extract individual database credentials (user, password, host, port, database)
+3. MUST create Kubernetes Secrets using extracted values
+4. NEVER hardcode secrets in any file (Dockerfiles, manifests, Helm charts)
+5. NEVER commit secrets to version control
+6. NEVER prompt user for manual secret entry
+7. MUST use `.env.example` as template (without actual values)
+8. MUST add `.env` to `.gitignore`
+
+**Secret Rotation**:
+- Document rotation procedures in `SECRET_ROTATION.md`
+- Update `backend/.env` file with new secrets
+- Redeploy using automated extraction process
+
+**Verification**:
+- Scan Docker images for secrets before push
+- Verify no secrets in Git history
+- Validate Kubernetes Secrets match .env file
+
+**Rationale**: Single source of truth prevents secret drift. Automated extraction eliminates human error and credential leakage. Programmatic secret management enables reproducible deployments.
 
 ## Architecture & Stack
 
@@ -303,11 +346,13 @@ todo-fullstack-web/
 │   │   ├── auth.py         # JWT verification
 │   │   └── routes/         # API endpoints
 │   ├── alembic/            # Database migrations
+│   ├── .env                # SECRETS SOURCE OF TRUTH (Phase IV)
+│   ├── .env.example        # Template (no actual values)
 │   └── Dockerfile          # Backend container (Phase IV)
 ├── k8s/                    # Kubernetes manifests (Phase IV)
 │   ├── namespace.yaml      # Namespace definition
 │   ├── configmap.yaml      # Configuration
-│   ├── secrets.yaml        # Sensitive data
+│   ├── secrets.yaml        # Sensitive data (GENERATED from .env)
 │   ├── backend/            # Backend deployment
 │   ├── frontend/           # Frontend deployment
 │   ├── database/           # PostgreSQL StatefulSet
@@ -317,8 +362,12 @@ todo-fullstack-web/
 │       ├── Chart.yaml
 │       ├── values.yaml
 │       └── templates/
+├── scripts/                # Secret extraction scripts (Phase IV)
+│   └── extract-secrets.sh  # Automated .env parser
 ├── docker-compose.yml      # Dev environment
 ├── CLAUDE.md               # Development workflow
+├── AI_INTERACTIONS.md      # AI agent interaction log (Phase IV)
+├── SECRET_EXTRACTION.md    # Secret management guide (Phase IV)
 └── README.md               # Project overview
 ```
 
@@ -353,10 +402,22 @@ todo-fullstack-web/
 
 - **Base Images**: Official minimal images only (alpine, distroless)
 - **Vulnerability Scanning**: All images MUST pass security scans
+- **Secret Scanning**: All images MUST pass secret scanning (no .env files in images)
 - **Non-root Execution**: Containers MUST run as non-root user
 - **Secrets**: Kubernetes Secrets for sensitive data (never in images)
 - **Network Policies**: Restrict pod-to-pod communication
 - **Image Signing**: Verify image signatures before deployment
+
+### Secret Security (Phase IV - Critical)
+
+- **Source Control**: `backend/.env` MUST be in `.gitignore`
+- **Git History**: Verify no secrets in Git history
+- **Docker Images**: MUST NOT contain .env file or any secrets
+- **Dockerignore**: `.env` MUST be in `.dockerignore`
+- **Kubernetes Secrets**: Created programmatically from .env parsing
+- **Environment Variables**: Never hardcode in manifests
+- **Access Control**: Limit access to `backend/.env` file
+- **Audit Trail**: Log all secret access and rotation events
 
 ## Development Workflow
 
@@ -409,30 +470,114 @@ todo-fullstack-web/
    @k8s-architect design deployment for [application]
    ```
 
-2. **Containerization**: Create optimized Dockerfiles
+2. **Secret Extraction**: Automated secret parsing
+   ```
+   # Script reads backend/.env and creates Kubernetes secrets
+   scripts/extract-secrets.sh
+   ```
+
+3. **Containerization**: Create optimized Dockerfiles
    ```
    @docker-specialist create Dockerfiles for frontend and backend
    ```
 
-3. **Generate Manifests**: Create Kubernetes manifests
+4. **Generate Manifests**: Create Kubernetes manifests
    ```
    @helm-expert create Helm chart for todo-chatbot
    ```
 
-4. **Deploy**: Execute deployment
+5. **Deploy**: Execute deployment
    ```
    @deployment-manager deploy todo-chatbot to minikube
    ```
 
-5. **Verify**: Validate deployment health
+6. **Verify**: Validate deployment health
    ```
    @verification-lead verify todo-chatbot deployment
    ```
 
-6. **Monitor**: Analyze cluster health
+7. **Monitor**: Analyze cluster health
    ```
    @kagent-analyst analyze cluster health and optimize
    ```
+
+### Secret Source of Truth (Phase IV)
+
+**File**: `backend/.env`
+
+**Required Variables**:
+```bash
+# Database Configuration
+DATABASE_URL='postgresql://user:password@host:port/database?sslmode=require'
+
+# Authentication
+BETTER_AUTH_SECRET=<32+ character secret>
+JWT_SECRET_KEY=<jwt secret key>
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS Configuration
+CORS_ORIGINS=http://localhost:3000
+
+# AI Service (one of these)
+OPENAI_API_KEY=<openai api key>
+GEMINI_API_KEY=<gemini api key>
+
+# Application
+DEBUG=True
+```
+
+**Template File**: `backend/.env.example`
+```bash
+# Database Configuration
+DATABASE_URL='postgresql://user:password@host:port/database?sslmode=require'
+
+# Authentication
+BETTER_AUTH_SECRET=<generate-with: openssl rand -hex 32>
+JWT_SECRET_KEY=<generate-with: openssl rand -hex 16>
+JWT_ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=30
+
+# CORS Configuration
+CORS_ORIGINS=http://localhost:3000
+
+# AI Service
+OPENAI_API_KEY=<your-openai-api-key>
+# OR
+GEMINI_API_KEY=<your-gemini-api-key>
+
+# Application
+DEBUG=True
+```
+
+### Secret Extraction Automation (Phase IV)
+
+**Script**: `scripts/extract-secrets.sh`
+
+**Purpose**: Parse `backend/.env` and create Kubernetes Secrets programmatically.
+
+**Process**:
+1. Read `backend/.env` file
+2. Parse DATABASE_URL to extract credentials
+3. Extract other secrets (AUTH keys, API keys)
+4. Generate Kubernetes Secret YAML
+5. Apply secrets to cluster
+6. Verify secret creation
+
+**Usage**:
+```bash
+# Extract secrets and create Kubernetes secrets
+./scripts/extract-secrets.sh
+
+# Verify secrets created
+kubectl get secrets -n todo-chatbot
+```
+
+**Validation**:
+- Verify all required secrets present in .env
+- Validate DATABASE_URL format
+- Confirm no secrets in Docker images
+- Check .env not committed to Git
 
 ### Environment Setup
 
@@ -474,6 +619,9 @@ cd backend && uvicorn app.main:app --reload
 ```bash
 # Start Minikube cluster
 minikube start --cpus=4 --memory=8192
+
+# Extract secrets from backend/.env
+./scripts/extract-secrets.sh
 
 # Deploy application
 helm install todo-chatbot ./helm/todo-chatbot
@@ -517,6 +665,7 @@ minikube service todo-frontend -n todo-chatbot
 - **helm/README.md**: Helm chart usage, values customization
 - **DEPLOYMENT.md**: Deployment playbooks, troubleshooting guides
 - **AI_INTERACTIONS.md**: Record of AI agent prompts and iterations
+- **SECRET_EXTRACTION.md**: Secret management guide, .env structure, rotation procedures
 - **Dockerfile Comments**: Explain each stage and optimization
 
 ### Documentation Update Policy
@@ -528,6 +677,8 @@ After EVERY feature implementation:
 4. Add/update inline documentation (JSDoc, docstrings)
 5. Verify OpenAPI docs reflect new endpoints
 6. Document infrastructure changes in deployment docs (Phase IV)
+7. Log AI interactions in AI_INTERACTIONS.md (Phase IV)
+8. Update SECRET_EXTRACTION.md if new secrets added (Phase IV)
 
 ## Features to Implement
 
@@ -564,17 +715,25 @@ After EVERY feature implementation:
 - kubectl and Helm installation
 - AI DevOps tools installation (kubectl-ai, Kagent)
 
+**Secret Management**:
+- Create `scripts/extract-secrets.sh` for automated .env parsing
+- Parse DATABASE_URL to extract individual credentials
+- Generate Kubernetes Secrets programmatically
+- Validate secret extraction process
+- Document secret rotation procedures
+
 **Containerization**:
-- Multi-stage Dockerfile for FastAPI backend
+- Multi-stage Dockerfile for FastAPI backend (NO .env file in image)
 - Multi-stage Dockerfile for Next.js frontend
 - PostgreSQL container configuration
 - Image optimization and security scanning
-- .dockerignore files for build optimization
+- Secret scanning to verify no credentials in images
+- .dockerignore files with .env excluded
 
 **Kubernetes Resources**:
 - Namespace and resource quotas
 - ConfigMaps for application configuration
-- Secrets for sensitive data (DB credentials, API keys, JWT secret)
+- Secrets for sensitive data (created from .env extraction)
 - Backend Deployment with replicas and health checks
 - Frontend Deployment with replicas and health checks
 - Database StatefulSet with persistent volumes
@@ -586,7 +745,7 @@ After EVERY feature implementation:
 - values.yaml with configurable parameters
 - Deployment templates for backend, frontend, database
 - Service templates
-- ConfigMap and Secret templates
+- ConfigMap and Secret templates (secret values from extraction)
 - Ingress template
 - Helper functions (_helpers.tpl)
 - NOTES.txt for post-installation guidance
@@ -606,6 +765,7 @@ After EVERY feature implementation:
 - End-to-end application testing
 - Performance baseline establishment
 - Resource utilization analysis
+- Secret verification (no leakage)
 
 All features MUST follow this constitution strictly.
 
@@ -643,4 +803,4 @@ Constitution versions follow semantic versioning:
 
 Agents and developers MUST reference `CLAUDE.md` for runtime development guidance. All agent configurations in `.claude/` MUST align with constitution principles.
 
-**Version**: 1.1.0 | **Ratified**: 2025-12-30 | **Last Amended**: 2026-01-31
+**Version**: 2.0.0 | **Ratified**: 2025-12-30 | **Last Amended**: 2026-02-03
