@@ -1,0 +1,186 @@
+# ============================================================================
+# Helm Values Override for Minikube Low-Memory Deployment
+# ============================================================================
+# This file provides optimized settings for local Minikube deployment
+# with low memory constraints (2GB RAM total)
+#
+# Usage: helm install todo-chatbot ./helm/todo-chatbot -f values-minikube.yaml
+# ============================================================================
+
+# Global Configuration
+global:
+  environment: development
+
+# Backend Configuration
+backend:
+  enabled: true
+  replicaCount: 1  # Low memory: single replica
+
+  image:
+    repository: todo-backend
+    tag: "1.0.0"  # CRITICAL: Use 1.0.0 (NOT v1.0.0)
+    pullPolicy: Never  # CRITICAL: Images in Minikube only
+
+  service:
+    type: ClusterIP
+    port: 8000
+
+  # Low memory resource limits
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "250m"
+    limits:
+      memory: "512Mi"
+      cpu: "500m"
+
+  # Health probes
+  healthCheck:
+    liveness:
+      enabled: true
+      path: /health
+      port: 8000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+    readiness:
+      enabled: true
+      path: /ready
+      port: 8000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+  # Environment variables from secrets
+  env:
+    - name: DATABASE_URL
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: connection-string
+    - name: POSTGRES_USER
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: postgres-user
+    - name: POSTGRES_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: postgres-password
+    - name: POSTGRES_HOST
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: postgres-host
+    - name: POSTGRES_PORT
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: postgres-port
+    - name: POSTGRES_DB
+      valueFrom:
+        secretKeyRef:
+          name: postgres-secret
+          key: postgres-db
+    - name: OPENAI_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: ai-secret
+          key: api-key
+          optional: true
+    - name: GEMINI_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: ai-secret
+          key: api-key
+          optional: true
+    - name: BETTER_AUTH_SECRET
+      valueFrom:
+        secretKeyRef:
+          name: auth-secret
+          key: better-auth-secret
+    - name: JWT_SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: auth-secret
+          key: jwt-secret-key
+    - name: CORS_ORIGINS
+      value: "*"
+
+# Frontend Configuration
+frontend:
+  enabled: true
+  replicaCount: 1  # Low memory: single replica
+
+  image:
+    repository: todo-frontend
+    tag: "1.0.0"  # CRITICAL: Use 1.0.0 (NOT v1.0.0)
+    pullPolicy: Never  # CRITICAL: Images in Minikube only
+
+  service:
+    type: NodePort  # More reliable than LoadBalancer in Minikube
+    port: 80
+    nodePort: 30080  # Fixed port for easy access
+
+  # Low memory resource limits
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "250m"
+
+  # Health probes
+  healthCheck:
+    liveness:
+      enabled: true
+      path: /
+      port: 3000
+      initialDelaySeconds: 30
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+    readiness:
+      enabled: true
+      path: /
+      port: 3000
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 3
+
+  # Environment variables
+  env:
+    - name: NEXT_PUBLIC_API_URL
+      value: "http://backend-service:8000"
+    - name: NODE_ENV
+      value: "production"
+
+# PostgreSQL Configuration
+postgres:
+  enabled: false  # CRITICAL: Use external Neon database, NOT in-cluster PostgreSQL
+
+# Ingress Configuration
+ingress:
+  enabled: false  # Not needed for Minikube - use NodePort instead
+
+# Namespace Configuration
+namespace:
+  create: true
+  name: todo-chatbot
+
+  # Resource quotas for low-memory constraints
+  resourceQuota:
+    enabled: true
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+    requests:
+      cpu: "500m"
+      memory: "1Gi"

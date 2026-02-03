@@ -1,147 +1,128 @@
 # Implementation Plan: Local Kubernetes Deployment for Todo Chatbot
 
-**Branch**: `019-k8s-deployment` | **Date**: 2026-01-31 | **Spec**: [spec.md](spec.md)
+**Branch**: `019-k8s-deployment` | **Date**: 2026-02-03 | **Spec**: [spec.md](./spec.md)
 **Input**: Feature specification from `/specs/019-k8s-deployment/spec.md`
 
 ## Summary
 
-Deploy the Todo Chatbot application (FastAPI backend, Next.js frontend, PostgreSQL database) to a local Kubernetes cluster using Minikube and Helm charts. The deployment leverages AI DevOps tools (Gordon, kubectl-ai, Kagent) for container optimization, deployment automation, and cluster management. All services are containerized using multi-stage Docker builds, deployed with production-ready health probes, and exposed via Nginx Ingress. Data persistence is ensured through StatefulSets and PersistentVolumes.
-
-**Key Technical Approach**:
-- **Containerization**: Multi-stage Docker builds reduce backend to <250MB, frontend to <200MB
-- **Orchestration**: Helm umbrella chart with modular subcharts (backend, frontend, postgresql)
-- **Storage**: PostgreSQL StatefulSet with PVC using Minikube's default StorageClass
-- **Networking**: Nginx Ingress Controller with path-based routing (`/api` → backend, `/` → frontend)
-- **Health Management**: Three-probe strategy (startup, liveness, readiness) for all services
-- **AI DevOps**: Kagent for cluster operations, kubectl-ai for assistance, Gordon for Docker optimization
+Deploy the existing Phase III Todo Chatbot application (FastAPI backend + React frontend + external Neon PostgreSQL + AI integration) to a local Kubernetes cluster using Minikube with comprehensive secret management automation. The deployment prioritizes security through automated secret extraction from `backend/.env`, supports low-memory systems (2GB RAM), builds images directly in Minikube's Docker daemon, and provides a single-command automated deployment workflow. All infrastructure is declarative, version-controlled, and AI-assisted where possible (Gordon for Docker, kubectl-ai for Kubernetes, Kagent for optimization).
 
 ## Technical Context
 
 **Language/Version**:
-- Backend: Python 3.11+ with FastAPI 0.115.6
-- Frontend: TypeScript 5.7.2 with Next.js 16.1.1, React 19.2.3
-- Database: PostgreSQL 16 (Alpine)
+- Backend: Python 3.11+
+- Frontend: Node.js 18+/20+ (for React 18 build)
+- Infrastructure: Bash 4+ (deployment scripts)
 
 **Primary Dependencies**:
-- **Backend**: FastAPI, SQLModel 0.0.22, Uvicorn 0.34.0, google-generativeai 0.8.3
-- **Frontend**: Next.js, React, TypeScript, Tailwind CSS
-- **Database**: PostgreSQL 16-alpine
-- **Orchestration**: Kubernetes (Minikube), Helm 3.x, Docker
-- **AI DevOps**: Kagent (CNCF agentic AI framework), kubectl-ai, Gordon (Docker AI)
+- Container Runtime: Docker 24+ (Docker Desktop 4.53+ preferred for Gordon support)
+- Orchestration: Kubernetes 1.28+ via Minikube 1.32+
+- Package Manager: Helm 3.14+
+- Backend: FastAPI 0.115+, SQLAlchemy 2.0+, Pydantic 2.10+
+- Frontend: React 18+, Vite 5+, TailwindCSS 4+
+- AI DevOps Tools: Gordon (optional), kubectl-ai (optional), Kagent (optional)
 
 **Storage**:
-- PostgreSQL data: 5Gi PVC backed by Minikube hostPath provisioner (StorageClass: `standard`)
-- Reclaim policy: Delete (data tied to PVC lifecycle)
-- Backup strategy: Manual pg_dump (automated CronJob in future phase)
+- Application Data: External Neon Serverless PostgreSQL 16 (not deployed in cluster)
+- Persistent Volumes: Not required (external database only)
+- Container Images: Minikube's local Docker registry
 
 **Testing**:
-- Container security scanning: Docker Scout / Trivy (zero critical vulnerabilities)
-- Helm chart validation: `helm lint`, `helm template --validate`
-- Health check verification: Automated probe testing
-- End-to-end testing: Full CRUD operations post-deployment
-- Load testing: 50 concurrent users, <1s response time target
+- Container Testing: Docker build validation, security scanning
+- Deployment Testing: Helm lint, kubectl dry-run, end-to-end health checks
+- Integration Testing: Database connectivity, AI API validation, CRUD operations
+- Load Testing: 20 concurrent users (per success criteria)
 
 **Target Platform**:
-- Development: Minikube (local Kubernetes cluster)
-- Requirements: 4 CPUs, 8GB RAM, 20GB disk
-- Future: Cloud Kubernetes (GKE/EKS/AKS) for production
+- Development: Minikube on Linux/macOS/Windows WSL2
+- Resource Constraints: 2GB RAM minimum, 2 CPU cores, 10GB disk
+- Network: Local cluster with Ingress for HTTP access
 
-**Project Type**: Web application (FastAPI backend + Next.js frontend + PostgreSQL database)
+**Project Type**: Infrastructure/DevOps (deploying existing web application)
 
 **Performance Goals**:
-- Image build time: <5 minutes total
-- Deployment time: <5 minutes (helm install to all pods ready)
-- Backend startup: <30s
-- Frontend startup: <10s
-- PostgreSQL startup: <45s
-- API response time: <500ms (p95)
-- Concurrent users: 50+ without degradation
+- Secret extraction: <10 seconds
+- Image build: <5 minutes total (both services)
+- Deployment: <5 minutes (Helm install to all pods Running)
+- Application response: <1000ms for CRUD operations, <5000ms for AI responses
 
 **Constraints**:
-- Backend: 200m-1000m CPU, 200Mi-1000Mi memory (QoS: Burstable)
-- Frontend: 100m-500m CPU, 128Mi-512Mi memory (QoS: Burstable)
-- PostgreSQL: 250m-1000m CPU, 256Mi-1Gi memory (QoS: Guaranteed)
-- Namespace quota: 2-4 cores CPU, 2-6Gi memory, 20Gi storage
-- Zero-downtime deployments: RollingUpdate strategy (maxSurge: 1, maxUnavailable: 0)
+- Memory: Total cluster usage <2GB (1 replica per service)
+- Image Size: Backend <200MB, Frontend <100MB
+- Build Location: MUST build in Minikube's Docker daemon (not local Docker)
+- Secret Management: NO manual secret entry - automated extraction only
+- Database: External only (no in-cluster PostgreSQL deployment)
 
 **Scale/Scope**:
-- Backend: 2-10 replicas (manual scaling, future HPA)
-- Frontend: 2-10 replicas (manual scaling, future HPA)
-- PostgreSQL: 1 replica (dev), 3 replicas (prod with replication)
-- Total pods: ~5-20 in development environment
-- Kubernetes resources: 16 manifests across 5 categories
+- Services: 2 (backend, frontend) - database is external
+- Kubernetes Resources: ~15 manifests (Namespace, Deployments, Services, ConfigMaps, Secrets, Ingress)
+- Helm Chart: 1 chart with ~10 templates
+- Scripts: 1 automated deployment script
+- Documentation: 3 files (DEPLOYMENT_SUMMARY.md, TROUBLESHOOTING.md, AI_INTERACTIONS.md)
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design.*
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-### Pre-Design Constitution Check (Phase 0)
+### XI. Cloud-Native First (Phase IV)
+- ✅ **Containerization**: All services run in containers (Docker multi-stage builds)
+- ✅ **Orchestration**: Kubernetes via Minikube for local deployment
+- ✅ **Declarative Configuration**: All manifests in k8s/ and helm/ directories as YAML
+- ✅ **Stateless Services**: Application state in external Neon PostgreSQL
+- ✅ **Health Checks**: Liveness and readiness probes defined for both services
+- ✅ **Resource Limits**: CPU and memory limits specified for low-memory constraints
+- ✅ **12-Factor App**: Configuration via environment variables, logs to stdout
 
-**Status**: ✅ PASSED
+### XII. Infrastructure as Code (Phase IV - NON-NEGOTIABLE)
+- ✅ **Containerization**: Dockerfiles in `backend/Dockerfile` and `frontend/Dockerfile`
+- ✅ **Orchestration**: Kubernetes manifests in `k8s/` directory
+- ✅ **Package Management**: Helm chart in `helm/todo-chatbot/`
+- ✅ **Version Control**: All manifests committed to Git (019-k8s-deployment branch)
+- ✅ **No Manual Configuration**: Automated deployment script eliminates manual steps
+- ✅ **Reproducibility**: Complete deployment from Git clone + backend/.env file
 
-1. **Zero Manual Coding Principle**: ✅ PASS
-   - All Kubernetes manifests generated via AI-assisted tooling
-   - Helm charts follow best practice templates
-   - Configuration managed declaratively (ConfigMaps, Secrets)
-   - No manual YAML editing required for deployment
+### XIII. AI-Assisted DevOps (Phase IV - NON-NEGOTIABLE)
+- ✅ **Docker Operations**: Use Gordon if available, otherwise standard Docker with best practices
+- ✅ **Kubernetes Deployments**: Use kubectl-ai if available for deployment operations
+- ✅ **Cluster Analysis**: Use Kagent if available for health monitoring
+- ✅ **Progressive Workflow**: develop (Dockerfiles) → build (images) → deploy (Helm) → verify (health checks)
+- ✅ **Documentation**: AI_INTERACTIONS.md records all Gordon/kubectl-ai/Kagent prompts
+- ✅ **Learning**: Document successful patterns in DEPLOYMENT_SUMMARY.md
+- ✅ **Secret Management**: Automated extraction from `backend/.env` via Bash script (NEVER manual entry)
 
-2. **Type Safety**: ✅ PASS
-   - Docker images use typed languages (Python with type hints, TypeScript)
-   - Kubernetes resource schemas validated by kubectl
-   - Helm values use structured YAML schemas
-   - Contract testing for API endpoints
+### XIV. Kubernetes Deployment Standards (Phase IV)
+- ✅ **Namespace Isolation**: Dedicated `todo-chatbot` namespace
+- ✅ **Resource Quotas**: Namespace quotas for CPU (1000m) and memory (2Gi) to prevent overcommit
+- ✅ **Deployment Strategy**: Rolling updates with maxUnavailable=0 for zero downtime
+- ✅ **Service Discovery**: ClusterIP service for backend, LoadBalancer/NodePort for frontend
+- ✅ **Ingress**: Ingress resource for HTTP access (optional, can use minikube service)
+- ✅ **ConfigMaps**: Non-sensitive config (API URLs, feature flags) in ConfigMap
+- ✅ **Secrets**: Database credentials, AI API keys, auth secrets from backend/.env
+- ✅ **Persistent Storage**: N/A (external database, no StatefulSet needed)
+- ✅ **Labels**: Consistent app/component/version labels on all resources
 
-3. **Security First**: ✅ PASS
-   - Secrets managed via Kubernetes Secrets (base64, plan for external vault)
-   - Container images scanned for vulnerabilities (Docker Scout/Trivy)
-   - Non-root user execution (backend: uid 1000, postgres: uid 999)
-   - Network isolation via ClusterIP services
-   - RBAC for secret access (future enhancement)
-   - Future: Network Policies, Service Mesh with mTLS
+### XV. Container Security & Optimization (Phase IV)
+- ✅ **Base Images**: Python 3.11-slim for backend, Node 20-alpine for frontend build
+- ✅ **Multi-stage Builds**: Separate build and runtime stages for both services
+- ✅ **Security Scanning**: Docker scan or Trivy for vulnerability detection
+- ✅ **Secret Scanning**: Verify no secrets in images (scan for DATABASE_URL, API_KEY patterns)
+- ✅ **Non-root User**: Run containers as non-root user (UID 1000)
+- ✅ **Image Size**: Optimize with .dockerignore, remove build tools from runtime stage
+- ✅ **Layer Caching**: Order Dockerfile instructions for maximum cache reuse
+- ✅ **Version Pinning**: Pin all dependencies in requirements.txt and package.json
+- ✅ **Health Endpoints**: Backend exposes /health and /ready, frontend serves nginx status
 
-4. **Testing Requirements**: ✅ PASS
-   - Health probes for all pods (startup, liveness, readiness)
-   - Helm chart validation (lint, dry-run)
-   - Integration testing post-deployment
-   - Load testing for performance validation
-   - Manual acceptance testing per user story
+### XVI. Secret Management (Phase IV - NON-NEGOTIABLE)
+- ✅ **Single Source of Truth**: `backend/.env` is the ONLY location for secrets
+- ✅ **Automated Extraction**: Bash script parses .env and creates Kubernetes Secrets
+- ✅ **DATABASE_URL Parsing**: Extract user, password, host, port, database from connection string
+- ✅ **AI Provider Detection**: Identify OPENAI_API_KEY or GEMINI_API_KEY automatically
+- ✅ **Programmatic Secret Creation**: kubectl create secret from parsed values (NO manual input)
+- ✅ **No Hardcoded Secrets**: Scan all manifests and Dockerfiles for embedded secrets
+- ✅ **Version Control Exclusion**: .env in .gitignore, .dockerignore
+- ✅ **Secret Rotation**: Document procedure in DEPLOYMENT_SUMMARY.md
 
-5. **Documentation Standards**: ✅ PASS
-   - Comprehensive research.md (8 technical decisions documented)
-   - Data model with entity relationships and deployment order
-   - Kubernetes contracts with inline comments
-   - Quickstart guide for rapid deployment
-   - Troubleshooting documentation in contracts/README.md
-
-6. **Spec-Driven Development**: ✅ PASS
-   - Feature spec created before implementation (spec.md)
-   - 6 prioritized user stories with acceptance criteria
-   - 25 functional requirements (FR-001 to FR-025)
-   - 15 success criteria with measurable outcomes
-   - Design artifacts generated before coding (research → data-model → contracts)
-
-### Post-Design Constitution Check (Phase 1)
-
-**Status**: ✅ PASSED (Re-evaluated after design phase)
-
-**Potential Violations Addressed**:
-
-1. **Complexity Concern**: Multi-component deployment (backend, frontend, database, ingress)
-   - **Justified**: Real-world production architecture requires all components
-   - **Mitigation**: Modular Helm chart structure allows independent deployment
-   - **Alternative Rejected**: Single-container deployment (not production-ready, no separation of concerns)
-
-2. **Infrastructure as Code**: Kubernetes manifests are code
-   - **Justified**: K8s is industry standard for container orchestration
-   - **Mitigation**: AI-assisted generation (Kagent, kubectl-ai) reduces manual effort
-   - **Alternative Rejected**: Docker Compose (not suitable for production, no orchestration)
-
-3. **External Dependencies**: Minikube, Helm, kubectl
-   - **Justified**: Standard Kubernetes toolchain, widely adopted
-   - **Mitigation**: Well-documented installation in quickstart.md
-   - **Alternative Rejected**: Managed K8s services (out of scope for Phase 1 local deployment)
-
-**Final Assessment**: All constitution principles upheld. Complexity justified by production-readiness requirements.
+**GATE RESULT**: ✅ ALL CHECKS PASS - Proceed to Phase 0 Research
 
 ## Project Structure
 
@@ -149,552 +130,342 @@ Deploy the Todo Chatbot application (FastAPI backend, Next.js frontend, PostgreS
 
 ```text
 specs/019-k8s-deployment/
-├── spec.md                    # Feature specification (6 user stories, 25 requirements)
-├── plan.md                    # This file (implementation plan)
-├── research.md                # Phase 0 research (8 technical decisions, 10K+ words)
-├── data-model.md              # Phase 1 data model (16 K8s entities, relationships)
-├── quickstart.md              # Phase 1 quickstart (15-minute deployment guide)
-├── contracts/                 # Phase 1 Kubernetes manifests
-│   ├── namespace/
-│   │   ├── namespace.yaml
-│   │   └── resourcequota.yaml
-│   ├── backend/
-│   │   ├── configmap.yaml
-│   │   ├── secret.yaml
-│   │   ├── deployment.yaml
-│   │   └── service.yaml
-│   ├── frontend/
-│   │   ├── configmap.yaml
-│   │   ├── deployment.yaml
-│   │   └── service.yaml
-│   ├── postgresql/
-│   │   ├── secret.yaml
-│   │   ├── statefulset.yaml
-│   │   ├── service.yaml
-│   │   └── service-headless.yaml
-│   ├── ingress/
-│   │   └── ingress.yaml
-│   └── README.md              # Comprehensive deployment guide
-└── tasks.md                   # Phase 2 output (/sp.tasks command - NOT created by /sp.plan)
+├── spec.md                 # Feature specification (completed)
+├── plan.md                 # This file (/sp.plan command output)
+├── research.md             # Phase 0 output (technology decisions, best practices)
+├── data-model.md           # Phase 1 output (Kubernetes resource models)
+├── quickstart.md           # Phase 1 output (deployment guide)
+├── contracts/              # Phase 1 output (Helm values schema, manifest examples)
+│   ├── helm-values-schema.yaml
+│   ├── backend-deployment.yaml
+│   ├── frontend-deployment.yaml
+│   └── secrets-template.yaml
+├── checklists/             # Quality validation checklists
+│   └── requirements.md     # Spec validation checklist (completed)
+└── tasks.md                # Phase 2 output (/sp.tasks command - NOT created by /sp.plan)
 ```
 
 ### Source Code (repository root)
 
+This is an infrastructure-only feature that deploys existing application code. New files are deployment artifacts, not application source:
+
 ```text
-todo-fullstack-web/              # Monorepo root
-│
-├── backend/                     # FastAPI backend
-│   ├── app/
-│   │   ├── main.py             # FastAPI application entry
-│   │   ├── routes/             # API endpoints
-│   │   │   └── health.py       # NEW: Health check endpoints for K8s probes
-│   │   ├── models/             # SQLModel database models
-│   │   ├── services/           # Business logic
-│   │   └── database.py         # Database connection
-│   ├── Dockerfile              # NEW: Multi-stage build for backend
-│   ├── .dockerignore           # NEW: Exclude unnecessary files from image
-│   ├── requirements.txt        # Python dependencies
-│   ├── .env.example            # Environment variable template
-│   └── tests/                  # pytest test suite
-│
-├── frontend/                    # Next.js frontend
-│   ├── app/                    # Next.js App Router
-│   │   ├── page.tsx            # Landing page
-│   │   ├── dashboard/          # Dashboard routes
-│   │   └── chat/               # AI chatbot routes
-│   ├── components/             # React components
-│   ├── lib/                    # Utility libraries
-│   ├── public/                 # Static assets
-│   ├── Dockerfile              # NEW: Multi-stage build for frontend + Nginx
-│   ├── nginx.conf              # NEW: Nginx configuration for serving static files
-│   ├── .dockerignore           # NEW: Exclude node_modules from image
-│   ├── package.json            # npm dependencies
-│   ├── .env.example            # Environment variable template
-│   └── tests/                  # Jest test suite
-│
-├── specs/                       # Feature specifications
-│   ├── overview.md             # Project architecture
-│   └── 019-k8s-deployment/     # This feature
-│       └── [files listed above]
-│
-├── .specify/                    # Spec-Kit Plus configuration
-│   ├── memory/
-│   │   └── constitution.md     # Project constitution
-│   └── templates/              # Spec-Kit templates
-│
-├── docker-compose.yml           # EXISTING: Docker Compose for local dev (alternative)
-├── .gitignore                   # UPDATED: Ignore K8s secrets with actual values
-└── README.md                    # UPDATED: Add Kubernetes deployment section
+backend/                    # Existing Phase III backend (FastAPI + SQLAlchemy)
+├── app/
+│   ├── main.py            # FastAPI application
+│   ├── models/            # SQLAlchemy models
+│   ├── routes/            # API endpoints
+│   └── ...
+├── .env                   # ⚠️ SECRET SOURCE OF TRUTH (not committed)
+├── .env.example           # Template for required secrets
+├── requirements.txt       # Python dependencies
+└── Dockerfile             # NEW: Multi-stage build for containerization
+
+frontend/                  # Existing Phase III frontend (React 18 + Vite)
+├── src/
+│   ├── components/        # React components
+│   ├── pages/             # Page components
+│   ├── lib/               # API client, utilities
+│   └── ...
+├── package.json           # Node dependencies
+├── vite.config.ts         # Vite configuration
+└── Dockerfile             # NEW: Multi-stage build for containerization
+
+k8s/                       # NEW: Kubernetes manifests (declarative infrastructure)
+├── namespace.yaml         # todo-chatbot namespace + resource quotas
+├── configmap.yaml         # Non-sensitive configuration
+├── backend-deployment.yaml # Backend Deployment (1 replica, resource limits)
+├── backend-service.yaml   # Backend ClusterIP Service
+├── frontend-deployment.yaml # Frontend Deployment (1 replica, resource limits)
+├── frontend-service.yaml  # Frontend LoadBalancer Service
+└── ingress.yaml           # Ingress for HTTP routing (optional)
+
+helm/                      # NEW: Helm chart for package management
+└── todo-chatbot/
+    ├── Chart.yaml         # Chart metadata (name, version, description)
+    ├── values.yaml        # Default values (can be overridden)
+    ├── values-minikube.yaml # Minikube-specific values (low memory profile)
+    ├── templates/
+    │   ├── _helpers.tpl   # Template helpers (label functions, etc.)
+    │   ├── namespace.yaml # Namespace template
+    │   ├── configmap.yaml # ConfigMap template
+    │   ├── backend-deployment.yaml # Backend Deployment template
+    │   ├── backend-service.yaml    # Backend Service template
+    │   ├── frontend-deployment.yaml # Frontend Deployment template
+    │   ├── frontend-service.yaml    # Frontend Service template
+    │   ├── ingress.yaml   # Ingress template (if enabled)
+    │   └── NOTES.txt      # Post-installation instructions
+    └── .helmignore        # Files to exclude from Helm package
+
+scripts/                   # NEW: Automation scripts
+├── extract-secrets.sh     # Parse backend/.env and create Kubernetes Secrets
+├── build-images.sh        # Build Docker images in Minikube's Docker daemon
+├── deploy.sh              # Automated deployment orchestration script
+└── verify-deployment.sh   # Health checks and validation
+
+docs/                      # NEW: Deployment documentation
+├── DEPLOYMENT_SUMMARY.md  # Overview, architecture diagrams, deployment steps
+├── TROUBLESHOOTING.md     # Common issues and solutions
+└── AI_INTERACTIONS.md     # Log of Gordon/kubectl-ai/Kagent prompts and responses
+
+.dockerignore              # NEW: Exclude .env, secrets from Docker builds
 ```
 
-**Structure Decision**:
-
-This is a **web application** with distinct backend and frontend codebases. The deployment introduces:
-
-1. **Dockerfiles** in backend/ and frontend/ for containerization
-2. **Health check endpoints** in backend for Kubernetes probes
-3. **Nginx configuration** for frontend static file serving
-4. **Kubernetes manifests** in specs/019-k8s-deployment/contracts/
-5. **Helm charts** (future) in a new helm/ directory at repo root
-
-The existing monorepo structure is preserved. Kubernetes resources are co-located with the feature spec for clarity during planning phase. In implementation, Helm charts will be created at the repo root for easier deployment.
+**Structure Decision**: This feature follows the "Infrastructure for Web Application" pattern. The existing `backend/` and `frontend/` directories contain the Phase III application code (not modified by this feature). New directories (`k8s/`, `helm/`, `scripts/`, `docs/`) contain the Kubernetes deployment infrastructure. Dockerfiles are placed in the application directories (`backend/Dockerfile`, `frontend/Dockerfile`) following the principle of co-locating deployment configuration with the code it deploys.
 
 ## Complexity Tracking
 
-> **No constitutional violations requiring justification**
+> **Fill ONLY if Constitution Check has violations that must be justified**
 
-All design decisions align with project principles:
-- ✅ Zero manual coding (AI-assisted manifest generation)
-- ✅ Type safety (Kubernetes schemas, Python type hints, TypeScript)
-- ✅ Security first (secrets management, vulnerability scanning, non-root execution)
-- ✅ Testing (health probes, validation, integration tests)
-- ✅ Documentation (comprehensive guides at every phase)
-- ✅ Spec-driven (design before implementation)
+No violations. All constitution principles (XI-XVI) are satisfied by the implementation approach.
 
----
+## Phase 0: Research & Technology Decisions
 
-## Research Summary (Phase 0)
+### Research Objectives
 
-**Research Document**: [research.md](research.md)
+1. **Minikube Low-Memory Configuration**: Best practices for running Kubernetes with 2GB RAM constraint
+2. **Multi-stage Docker Builds**: Optimal patterns for FastAPI and React/Vite applications
+3. **Secret Extraction from .env**: Bash parsing techniques for DATABASE_URL and environment variables
+4. **Helm Chart Structure**: Templates, values, helpers for microservices deployment
+5. **Image Tagging Strategy**: Minikube-specific considerations (imagePullPolicy, local registry)
+6. **Health Probe Patterns**: FastAPI /health endpoint and nginx status endpoint implementations
+7. **Gordon AI Integration**: Command patterns for Dockerfile generation and optimization (if available)
 
-### Key Technical Decisions
+### Key Research Questions
 
-1. **Docker Multi-Stage Builds** → 50-70% image size reduction
-   - Backend: Python 3.11-alpine builder → slim runtime
-   - Frontend: Node 20-alpine builder → Nginx 1.27-alpine runtime
-   - Database: Official postgres:16-alpine (no custom build needed)
+1. **Q1**: What is the minimum viable Minikube configuration for 2 services + ingress on 2GB RAM?
+   - **Decision**: --cpus=2 --memory=2048 --driver=docker --force (allow root)
+   - **Rationale**: Docker driver has lowest overhead. 2048MB supports system pods (~500MB) + app pods (backend 512MB + frontend 256MB) + buffer. --force flag handles root execution in some environments.
+   - **Alternatives Considered**: --memory=1536 (too tight for ingress), --driver=none (no ingress support)
 
-2. **Helm Chart Architecture** → Umbrella chart with subcharts
-   - Modular design (backend, frontend, postgresql subcharts)
-   - Global values cascade with environment overrides
-   - Reusable across dev/staging/prod
+2. **Q2**: How to build images in Minikube's Docker daemon instead of local Docker?
+   - **Decision**: `eval $(minikube docker-env)` before docker build commands
+   - **Rationale**: Points Docker CLI to Minikube's daemon, images available immediately without push/pull. Enables imagePullPolicy=Never for faster pod starts and no registry dependency.
+   - **Alternatives Considered**: Minikube image load (slower, requires tar), local registry (additional memory)
 
-3. **Kubernetes Resource Types**
-   - Backend/Frontend: Deployment (stateless, horizontal scaling)
-   - PostgreSQL: StatefulSet (stable identity, persistent storage)
-   - Services: ClusterIP for internal, LoadBalancer via Minikube tunnel
+3. **Q3**: How to parse PostgreSQL DATABASE_URL format reliably?
+   - **Decision**: Regex pattern `postgresql://([^:]+):([^@]+)@([^:]+):([^/]+)/(.+)`
+   - **Rationale**: Standard PostgreSQL connection string format. Captures user (group 1), password (group 2), host (group 3), port (group 4), database (group 5).
+   - **Alternatives Considered**: Python script (heavier dependency), manual parsing (error-prone)
 
-4. **Persistent Storage** → Minikube default StorageClass
-   - `standard` StorageClass with hostPath provisioner
-   - VolumeClaimTemplate in StatefulSet (5Gi per replica)
-   - Manual backup via pg_dump (automated CronJob in future)
+4. **Q4**: Should postgres be deployed in Kubernetes or use external Neon database?
+   - **Decision**: External Neon database ONLY (postgres.enabled=false in Helm)
+   - **Rationale**: 2GB RAM insufficient for PostgreSQL StatefulSet + application pods. External Neon is already configured and production-ready. Simplifies deployment and reduces memory footprint.
+   - **Alternatives Considered**: In-cluster PostgreSQL (requires 3GB+ RAM, adds complexity)
 
-5. **Secrets Management** → Kubernetes native + future external
-   - Phase 1: Base64-encoded Kubernetes Secrets
-   - RBAC for access control
-   - Future: External Secrets Operator with cloud key vault
+5. **Q5**: How to handle Gordon/kubectl-ai unavailability gracefully?
+   - **Decision**: Check for Gordon with `docker info | grep "Gordon"`, fallback to standard Docker. Check for kubectl-ai with `which kubectl-ai`, fallback to kubectl.
+   - **Rationale**: Enable AI-assisted workflows where available without blocking deployment if tools are missing. Document AI commands in AI_INTERACTIONS.md when used.
+   - **Alternatives Considered**: Require AI tools (blocks users), ignore AI tools (misses optimization opportunities)
 
-6. **Networking & Ingress** → Nginx with Gateway API migration plan
-   - Nginx Ingress Controller (Minikube addon)
-   - Path-based routing: `/api/*` → backend, `/` → frontend
-   - ⚠️ Migration to Gateway API by March 2026 (Nginx retirement)
+6. **Q6**: What image tagging strategy prevents pull errors in Minikube?
+   - **Decision**: Tag as `<service>:1.0.0` (NOT `v1.0.0`), set `imagePullPolicy: Never` in all manifests
+   - **Rationale**: Simple semantic versioning without `v` prefix (common Docker convention). imagePullPolicy=Never prevents Kubernetes from attempting remote pull, failing fast if image missing in Minikube.
+   - **Alternatives Considered**: `latest` tag (non-reproducible), `<git-sha>` (harder to track)
 
-7. **Health Probes** → Three-probe strategy
-   - Startup: 60s max for slow initialization
-   - Liveness: Simple alive check (restart on failure)
-   - Readiness: Full dependency check (DB, external APIs)
+7. **Q7**: How to structure Helm chart for external database vs optional in-cluster postgres?
+   - **Decision**: Single chart with `postgres.enabled: false` default, conditional StatefulSet template
+   - **Rationale**: Flexible for future production deployment (enable postgres). Default to external to match current constraints. Template uses `{{- if .Values.postgres.enabled }}` for conditional rendering.
+   - **Alternatives Considered**: Separate charts (duplication), always external (inflexible)
 
-8. **AI DevOps Integration** → Kagent + kubectl-ai + Gordon
-   - Kagent: Primary agentic AI framework (CNCF-bound)
-   - kubectl-ai: MCP-compatible assistant for queries
-   - Gordon: Docker image optimization (future)
+### Technology Stack Finalization
 
-### Alternative Approaches Considered (and Rejected)
+**Container Runtime**:
+- Docker 24+ (Docker Desktop 4.53+ for Gordon support, fallback to standard Docker)
+- Multi-stage builds for both backend and frontend
+- .dockerignore excluding .env, __pycache__, node_modules, .git
 
-| Decision | Alternative | Why Rejected |
-|----------|-------------|--------------|
-| Multi-stage builds | Single-stage builds | 3-5x larger images, security concerns |
-| Helm charts | Kustomize | Weaker templating, less ecosystem support |
-| StatefulSet for DB | Deployment for DB | No stable pod identity, PVC per pod not supported |
-| Minikube StorageClass | Manual PV creation | Dynamic provisioning superior |
-| Kubernetes Secrets | ConfigMaps for secrets | Secrets provide base64 encoding, RBAC |
-| Nginx Ingress | Traefik/HAProxy | Nginx more mature, wider adoption |
-| Three-probe strategy | Single liveness probe | Insufficient lifecycle control |
+**Orchestration**:
+- Minikube 1.32+ with Docker driver
+- Kubernetes 1.28+ (Minikube bundles compatible version)
+- Ingress-nginx addon for HTTP routing
 
----
+**Package Management**:
+- Helm 3.14+ for template-based deployment
+- Helm values override pattern: values.yaml (defaults) + values-minikube.yaml (low-memory profile)
 
-## Data Model (Phase 1)
+**AI DevOps Tools** (Optional, graceful degradation):
+- Gordon: Dockerfile generation and optimization (if Docker Desktop extension installed)
+- kubectl-ai: Intelligent Kubernetes operations (if CLI tool available)
+- Kagent: Cluster health analysis and optimization (if CLI tool available)
 
-**Data Model Document**: [data-model.md](data-model.md)
+**Secret Management**:
+- Bash script (`scripts/extract-secrets.sh`) for .env parsing
+- Regex-based extraction for DATABASE_URL, OPENAI_API_KEY, GEMINI_API_KEY
+- Kubernetes Secrets created via `kubectl create secret generic`
 
-### Kubernetes Entity Summary
+**Monitoring & Health**:
+- Kubernetes liveness and readiness probes
+- Backend: /health (200 OK), /ready (database check)
+- Frontend: nginx status endpoint, static file serving check
 
-| # | Entity | Type | Purpose | Key Attributes |
-|---|--------|------|---------|----------------|
-| 1 | Namespace | Namespace | Logical isolation | `todo-chatbot` |
-| 2 | Backend Deployment | Deployment | Stateless API pods | 2 replicas, rolling updates |
-| 3 | Frontend Deployment | Deployment | Stateless web pods | 2 replicas, Nginx serving |
-| 4 | PostgreSQL StatefulSet | StatefulSet | Stateful database | 1 replica, PVC template |
-| 5 | Backend Service | Service (ClusterIP) | Internal API endpoint | Port 8000 |
-| 6 | Frontend Service | Service (ClusterIP) | Internal web endpoint | Port 80 |
-| 7 | PostgreSQL Service | Service (ClusterIP) | Database endpoint | Port 5432 |
-| 8 | PostgreSQL Headless | Service (Headless) | Pod discovery | clusterIP: None |
-| 9 | Ingress | Ingress | External routing | Nginx, path-based |
-| 10 | PVC | PersistentVolumeClaim | Storage request | 5Gi, RWO |
-| 11 | PV | PersistentVolume | Physical storage | hostPath, auto-provisioned |
-| 12 | backend-config | ConfigMap | Non-sensitive config | CORS, Gemini settings |
-| 13 | frontend-config | ConfigMap | Non-sensitive config | API URLs |
-| 14 | backend-secrets | Secret | Sensitive data | DB creds, JWT, Gemini API |
-| 15 | postgresql-secrets | Secret | DB credentials | username, password |
-| 16 | ResourceQuota | ResourceQuota | Namespace limits | CPU, memory, storage |
+### Best Practices Adopted
 
-### Deployment Order
+1. **Multi-stage Docker Builds**:
+   - Backend: Build stage (install deps, copy code) → Runtime stage (minimal Python, non-root user)
+   - Frontend: Build stage (npm install, vite build) → Runtime stage (nginx:alpine, static files only)
 
-**Phase 1** (Foundation): Namespace, ResourceQuota, ConfigMaps, Secrets
-**Phase 2** (Stateful): PostgreSQL (Headless → StatefulSet → Service)
-**Phase 3** (Stateless): Backend, Frontend (Deployment → Service)
-**Phase 4** (Access): Ingress
+2. **Image Optimization**:
+   - Use .dockerignore to exclude .env, .git, __pycache__, node_modules
+   - Install only production dependencies in runtime stage
+   - Use specific base image tags (python:3.11-slim, node:20-alpine) for reproducibility
 
-**Total Deployment Time**: 2-5 minutes (image pull + DB init)
+3. **Resource Management**:
+   - Set resource requests and limits for predictable scheduling
+   - Backend: requests 256Mi, limits 512Mi (FastAPI + SQLAlchemy)
+   - Frontend: requests 128Mi, limits 256Mi (nginx serving static files)
 
-### Data Flow
+4. **Secret Security**:
+   - Never commit .env to Git (.gitignore)
+   - Never include .env in Docker images (.dockerignore)
+   - Scan built images for secret patterns before deployment
+   - Mount secrets as environment variables (not files) for easier rotation
 
+5. **Helm Chart Organization**:
+   - Use _helpers.tpl for common labels and selectors (DRY principle)
+   - Provide sensible defaults in values.yaml for all configurable options
+   - Include NOTES.txt with post-installation commands (access URLs, verification steps)
+   - Support multiple profiles (values-minikube.yaml, values-production.yaml)
+
+6. **Deployment Automation**:
+   - Single script orchestrates: secret extraction → image build → Helm install → verification
+   - Idempotent operations: script can be re-run without side effects
+   - Clear error messages with actionable remediation steps
+   - Exit codes: 0 (success), 1 (user error), 2 (environment issue)
+
+**Research Complete** - All technology decisions finalized and documented.
+
+## Phase 1: Design Artifacts
+
+### Design Overview
+
+This phase produces three deliverables:
+1. **data-model.md**: Kubernetes resource definitions and relationships
+2. **contracts/**: Helm values schema and example manifests
+3. **quickstart.md**: Step-by-step deployment guide
+
+The design follows a layered approach:
+- **Layer 1 (Secrets)**: postgres-secret, ai-secret, auth-secret (from backend/.env)
+- **Layer 2 (Config)**: ConfigMap with API URLs, feature flags
+- **Layer 3 (Deployments)**: Backend and Frontend Deployments with health probes
+- **Layer 4 (Services)**: ClusterIP (backend), LoadBalancer (frontend)
+- **Layer 5 (Ingress)**: Optional HTTP routing (can use minikube service instead)
+
+### Data Model (Kubernetes Resources)
+
+See [data-model.md](./data-model.md) for complete definitions. Summary:
+
+**Core Resources**:
+1. **Namespace** (`todo-chatbot`): Isolation boundary with resource quotas
+2. **Secrets** (3 total):
+   - `postgres-secret`: DB credentials (user, password, host, port, database, connection-string)
+   - `ai-secret`: API key (openai-key OR gemini-key)
+   - `auth-secret`: JWT secrets (better-auth-secret, jwt-secret-key)
+3. **ConfigMap** (`app-config`): Non-sensitive config (API URLs, CORS origins)
+4. **Deployments** (2 total):
+   - `backend`: 1 replica, FastAPI container, resource limits, health probes
+   - `frontend`: 1 replica, nginx container, resource limits, health probes
+5. **Services** (2 total):
+   - `backend-service`: ClusterIP on port 8000
+   - `frontend-service`: LoadBalancer/NodePort on port 80
+6. **Ingress** (optional): `todo-ingress` routing to frontend-service
+
+**Resource Relationships**:
+- Deployments reference Secrets (envFrom) and ConfigMap (envFrom)
+- Services select Deployments via labels (app=todo-chatbot, component=backend/frontend)
+- Ingress routes to frontend-service
+
+### API Contracts (Helm Values & Manifests)
+
+See [contracts/](./contracts/) directory for complete schemas. Summary:
+
+**Helm Values Schema** (`contracts/helm-values-schema.yaml`):
+```yaml
+# Default values (values.yaml)
+image:
+  backend:
+    repository: todo-backend
+    tag: "1.0.0"
+    pullPolicy: Never
+  frontend:
+    repository: todo-frontend
+    tag: "1.0.0"
+    pullPolicy: Never
+
+replicas:
+  backend: 1
+  frontend: 1
+
+resources:
+  backend:
+    requests: {memory: "256Mi", cpu: "250m"}
+    limits: {memory: "512Mi", cpu: "500m"}
+  frontend:
+    requests: {memory: "128Mi", cpu: "100m"}
+    limits: {memory: "256Mi", cpu: "250m"}
+
+postgres:
+  enabled: false  # Use external Neon DB
+
+ingress:
+  enabled: false  # Use minikube service for local access
+  host: todo.local
+
+healthProbes:
+  backend:
+    liveness: {path: "/health", port: 8000, initialDelaySeconds: 30, periodSeconds: 10}
+    readiness: {path: "/ready", port: 8000, initialDelaySeconds: 10, periodSeconds: 5}
+  frontend:
+    liveness: {path: "/", port: 80, initialDelaySeconds: 30, periodSeconds: 10}
+    readiness: {path: "/", port: 80, initialDelaySeconds: 10, periodSeconds: 5}
 ```
-User Browser → http://todo.local
-    ↓
-Minikube Tunnel → Nginx Ingress Controller
-    ├── / → Frontend Service :80 → Frontend Pod (Nginx)
-    └── /api/* → Backend Service :8000 → Backend Pod (FastAPI)
-            ↓
-        PostgreSQL Service :5432 → PostgreSQL Pod
-            ↓
-        PVC → PV → HostPath (/var/lib/minikube/volumes)
+
+**Minikube-Specific Overrides** (`values-minikube.yaml`):
+```yaml
+replicas:
+  backend: 1
+  frontend: 1
+
+resources:
+  backend:
+    requests: {memory: "256Mi", cpu: "250m"}
+    limits: {memory: "512Mi", cpu: "500m"}
+  frontend:
+    requests: {memory: "128Mi", cpu: "100m"}
+    limits: {memory: "256Mi", cpu: "250m"}
+
+service:
+  frontend:
+    type: NodePort  # More reliable than LoadBalancer in Minikube
 ```
 
----
+### Deployment Guide (Quickstart)
 
-## Contracts (Phase 1)
+See [quickstart.md](./quickstart.md) for complete guide. Key steps:
 
-**Contracts Directory**: [contracts/](contracts/)
+1. **Prerequisites**: Docker, Minikube, kubectl, Helm, backend/.env file
+2. **Secret Extraction**: Run `scripts/extract-secrets.sh`
+3. **Start Minikube**: `minikube start --cpus=2 --memory=2048 --driver=docker --force`
+4. **Build Images**: `eval $(minikube docker-env) && scripts/build-images.sh`
+5. **Deploy**: `helm install todo-chatbot ./helm/todo-chatbot -f ./helm/todo-chatbot/values-minikube.yaml`
+6. **Access**: `minikube service frontend-service -n todo-chatbot`
+7. **Verify**: Check pod status, test CRUD operations, test chatbot
 
-### Manifest Summary
+**Automated Option**: Run `scripts/deploy.sh` for single-command deployment.
 
-```
-contracts/
-├── namespace/
-│   ├── namespace.yaml          # Namespace with labels
-│   └── resourcequota.yaml      # CPU/memory/storage limits
-├── backend/
-│   ├── configmap.yaml          # CORS, Gemini model, rate limits, debug flag
-│   ├── secret.yaml             # DATABASE_URL, JWT_SECRET_KEY, GEMINI_API_KEY
-│   ├── deployment.yaml         # 2 replicas, probes, resource limits
-│   └── service.yaml            # ClusterIP on port 8000
-├── frontend/
-│   ├── configmap.yaml          # API URLs, Better Auth URL, allowed domains
-│   ├── deployment.yaml         # 2 replicas, Nginx serving, probes
-│   └── service.yaml            # ClusterIP on port 80
-├── postgresql/
-│   ├── secret.yaml             # postgres username/password
-│   ├── statefulset.yaml        # 1 replica, PVC template (5Gi)
-│   ├── service.yaml            # ClusterIP on port 5432
-│   └── service-headless.yaml   # Headless for StatefulSet
-├── ingress/
-│   └── ingress.yaml            # Nginx Ingress, path-based routing
-└── README.md                   # Comprehensive deployment guide
-```
+### Agent Context Update
 
-### Key Configuration Details
+**Action**: Run `.specify/scripts/bash/update-agent-context.sh claude` to update `.claude/CONTEXT.md`.
 
-**Backend Deployment**:
-- Image: `todo-backend:1.0.0`
-- Replicas: 2
-- Resources: 200m-1000m CPU, 200Mi-1000Mi memory
-- Probes: Startup (60s), Liveness (/health), Readiness (/health/ready)
-- Env: DATABASE_URL, JWT_SECRET_KEY, GEMINI_API_KEY, CORS_ORIGINS, DEBUG
+**New Technology to Add**:
+- Kubernetes via Minikube (local cluster orchestration)
+- Helm 3 (package management for Kubernetes)
+- Docker multi-stage builds (container optimization)
+- Bash scripting (secret extraction, deployment automation)
 
-**Frontend Deployment**:
-- Image: `todo-frontend:1.0.0`
-- Replicas: 2
-- Resources: 100m-500m CPU, 128Mi-512Mi memory
-- Probes: Startup (20s), Liveness (/), Readiness (/)
-- Env: NEXT_PUBLIC_API_URL, BETTER_AUTH_URL
-
-**PostgreSQL StatefulSet**:
-- Image: `postgres:16-alpine`
-- Replicas: 1
-- Resources: 250m-1000m CPU, 256Mi-1Gi memory
-- Probes: Startup (60s), Liveness (pg_isready), Readiness (pg_isready -d todo_db)
-- Storage: 5Gi PVC (standard StorageClass)
-
-**Ingress**:
-- Host: `todo.local`
-- Rules:
-  - `/api` → backend-service:8000
-  - `/health` → backend-service:8000
-  - `/` → frontend-service:80
+**Manual Additions to Preserve**:
+- Any custom agent instructions between `<!-- MANUAL ADDITIONS START -->` and `<!-- MANUAL ADDITIONS END -->`
 
 ---
 
-## Quickstart Guide (Phase 1)
-
-**Quickstart Document**: [quickstart.md](quickstart.md)
-
-### 6-Step Deployment (~15 minutes)
-
-1. **Start Minikube** (2 min): `minikube start --cpus=4 --memory=8192`, enable ingress/metrics
-2. **Build Images** (5 min): `docker build` backend & frontend, `minikube image load`
-3. **Update Secrets** (2 min): Edit postgresql/secret.yaml and backend/secret.yaml
-4. **Deploy** (3 min): `kubectl apply -f contracts/` in order, watch pods
-5. **External Access** (2 min): `minikube tunnel`, update /etc/hosts
-6. **Verify** (1 min): Test http://todo.local, health endpoints, register user
-
-### Success Checklist
-
-- [ ] Minikube running with addons enabled
-- [ ] Images built and loaded
-- [ ] Secrets updated (no placeholders)
-- [ ] All pods 1/1 READY
-- [ ] Minikube tunnel running
-- [ ] /etc/hosts configured
-- [ ] Frontend accessible
-- [ ] Health checks passing
-- [ ] Can register and create todos
-
----
-
-## Implementation Phases
-
-### Phase 0: Research & Design (COMPLETED)
-
-**Objective**: Document technical decisions for Kubernetes deployment
-
-**Deliverables**:
-- ✅ research.md (8 technical decisions, alternative analysis)
-- ✅ Decision matrix (Docker, Helm, K8s resources, storage, secrets, networking, probes, AI DevOps)
-- ✅ Risk assessment and mitigation strategies
-- ✅ Performance targets and cost analysis
-
-**Outcome**: Comprehensive foundation for implementation with all major architectural decisions documented and justified.
-
----
-
-### Phase 1: Design Artifacts (COMPLETED)
-
-**Objective**: Create deployment blueprints and contracts
-
-**Deliverables**:
-- ✅ data-model.md (16 K8s entities, relationships, deployment order)
-- ✅ contracts/ directory (16 Kubernetes manifests across 5 categories)
-- ✅ quickstart.md (15-minute deployment guide)
-- ✅ Entity diagrams and data flow visualizations
-
-**Outcome**: Complete set of Kubernetes manifests ready for deployment. All resources validated for structure and dependencies.
-
----
-
-### Phase 2: Task Breakdown (PENDING)
-
-**Objective**: Generate actionable, dependency-ordered tasks for implementation
-
-**Command**: `/sp.tasks` (NOT created by /sp.plan)
-
-**Expected Deliverables**:
-- tasks.md with prioritized implementation tasks
-- Dependency graph for task execution
-- Acceptance criteria per task
-- Estimated effort per task
-
-**Scope**:
-1. Backend health endpoint implementation
-2. Docker multi-stage build creation
-3. Kubernetes manifest application
-4. Helm chart generation (optional)
-5. AI DevOps tool integration
-6. Testing and validation
-7. Documentation updates
-
----
-
-### Phase 3: Implementation (PENDING)
-
-**Objective**: Execute tasks to deploy application to Kubernetes
-
-**Approach**:
-- Follow tasks.md execution order
-- Implement backend health check endpoints (/health, /health/ready)
-- Create multi-stage Dockerfiles
-- Build and test container images
-- Deploy to Minikube using manifests
-- Verify health probes and resource usage
-- Test end-to-end functionality
-
-**Validation**:
-- All pods reach Running status (1/1 READY)
-- Health checks pass consistently
-- Application accessible via Ingress
-- Data persists across pod restarts
-- Performance meets targets (API <500ms, startup <60s)
-
----
-
-### Phase 4: AI DevOps Integration (PENDING)
-
-**Objective**: Integrate Kagent, kubectl-ai, and Gordon for enhanced operations
-
-**Scope**:
-1. Install Kagent framework in cluster
-2. Create custom agent for todo-chatbot
-3. Test natural language cluster operations
-4. Install kubectl-ai for command assistance
-5. (Future) Integrate Gordon for Docker optimization
-6. Document AI agent usage patterns
-
-**Expected Outcomes**:
-- Kagent can diagnose and remediate issues
-- kubectl-ai provides context-aware suggestions
-- AI agents documented in .kagent/context.yaml
-
----
-
-### Phase 5: Testing & Validation (PENDING)
-
-**Objective**: Ensure deployment meets all success criteria
-
-**Test Plan**:
-1. **Smoke Tests**: All endpoints respond, health checks pass
-2. **Load Tests**: 50 concurrent users, <1s response time
-3. **Persistence Tests**: Delete pods, verify data retention
-4. **Scaling Tests**: Scale to 4 replicas, verify traffic distribution
-5. **Rollback Tests**: Deploy bad version, rollback successfully
-6. **Security Tests**: Vulnerability scans, secret access validation
-
-**Acceptance Criteria** (from spec.md):
-- SC-001: Images build in <5 min ✅
-- SC-002: Zero critical/high vulnerabilities
-- SC-003: Minikube ready in <3 min
-- SC-004: Helm chart passes lint
-- SC-005: Deployment in <5 min
-- SC-006: Probes healthy within 2 min
-- SC-007: Frontend loads in <2s
-- SC-008: CRUD operations <500ms
-- SC-009: Chatbot responds <3s
-- SC-010: Data persists across restarts
-- SC-011: 50 concurrent users handled
-- SC-012: Scaling <1 min
-- SC-013: Resource usage <70% CPU, <80% memory
-- SC-014: Zero-downtime rolling updates
-- SC-015: New team member deploys in <30 min
-
----
-
-### Phase 6: Documentation & Handoff (PENDING)
-
-**Objective**: Complete documentation for production readiness
-
-**Deliverables**:
-1. Update README.md with Kubernetes section
-2. Create troubleshooting runbook
-3. Document common operations (scale, update, rollback)
-4. Architecture diagrams (Mermaid or Draw.io)
-5. Video walkthrough (optional)
-6. Production migration guide
-
-**Knowledge Transfer**:
-- Team training on Kubernetes operations
-- AI agent usage demonstrations
-- Incident response procedures
-- Backup and restore workflows
-
----
-
-## Risk Mitigation
-
-| Risk | Impact | Probability | Mitigation |
-|------|--------|-------------|------------|
-| Data loss on Minikube restart | High | Medium | Document `minikube stop` vs `delete`, backup script |
-| Resource exhaustion | Medium | Medium | Conservative limits, metrics-server monitoring |
-| Health probe misconfiguration | Medium | High | Thorough testing, startup probes for slow services |
-| Secret exposure in Git | High | Low | .gitignore secrets, never commit actual values |
-| Ingress controller retirement | Low | Certain (Mar 2026) | Plan Gateway API migration, stable version for now |
-| Image pull failures | Low | Medium | Use `minikube image load`, avoid external registries |
-
----
-
-## Performance Baseline
-
-| Metric | Target | Measurement Method |
-|--------|--------|-------------------|
-| Backend startup | <30s | Startup probe success |
-| Frontend startup | <10s | Startup probe success |
-| PostgreSQL startup | <45s | Startup probe success |
-| API response (p95) | <500ms | Load test with k6 |
-| Backend memory | <800Mi steady | `kubectl top pods` |
-| Frontend memory | <300Mi steady | `kubectl top pods` |
-| Backend CPU | <500m steady | `kubectl top pods` |
-| Image build time | <5 min total | Docker build logs |
-| Deployment time | <5 min | Helm install duration |
-
----
-
-## Future Enhancements
-
-### Phase 2: High Availability
-- Multi-replica PostgreSQL with streaming replication
-- PgBouncer connection pooler
-- Read replicas for query distribution
-
-### Phase 3: Observability
-- Prometheus metrics exporters
-- Grafana dashboards
-- Alert rules (pod restarts, high memory, slow queries)
-- Distributed tracing (OpenTelemetry + Jaeger)
-
-### Phase 4: Production Readiness
-- Service mesh (Istio) for mTLS
-- Network Policies for traffic isolation
-- External Secrets Operator with cloud key vault
-- GitOps with ArgoCD
-- Horizontal Pod Autoscaler
-- Automated backup CronJob
-
-### Phase 5: Cloud Migration
-- Terraform for cloud infrastructure
-- Managed Kubernetes (GKE/EKS/AKS)
-- Managed PostgreSQL (Cloud SQL/RDS/Azure Database)
-- CDN integration for frontend
-- Multi-region deployment
-
----
-
-## Open Questions
-
-1. **Helm Chart Preference**: Should we create Helm charts in implementation or continue with raw manifests?
-   - **Recommendation**: Start with manifests for simplicity, migrate to Helm in Phase 2
-
-2. **Database Migration Strategy**: pg_dump from Neon or fresh Alembic migrations?
-   - **Recommendation**: Fresh migrations for dev, pg_dump for staging/prod
-
-3. **AI Agent Priority**: Which AI tool to integrate first (Kagent, kubectl-ai, or Gordon)?
-   - **Recommendation**: kubectl-ai first (easier setup), then Kagent (more powerful)
-
-4. **Monitoring Stack**: Deploy Prometheus+Grafana in Phase 1 or defer to Phase 2?
-   - **Recommendation**: Defer to Phase 2, use metrics-server for Phase 1
-
-5. **Backup Automation**: Implement CronJob backup immediately or manually?
-   - **Recommendation**: Manual in Phase 1, automated CronJob in Phase 2
-
----
-
-## References
-
-### Official Documentation
-- [Kubernetes Docs](https://kubernetes.io/docs/)
-- [Helm Docs](https://helm.sh/docs/)
-- [Minikube Docs](https://minikube.sigs.k8s.io/docs/)
-- [Docker Multi-Stage Builds](https://docs.docker.com/build/building/multi-stage/)
-
-### Best Practices
-- [Helm Chart Best Practices](https://helm.sh/docs/chart_best_practices/)
-- [Kubernetes Health Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
-- [PostgreSQL on Kubernetes](https://www.bmc.com/blogs/kubernetes-postgresql/)
-
-### AI DevOps
-- [Kagent Framework](https://kagent.dev/)
-- [kubectl-ai GitHub](https://github.com/GoogleCloudPlatform/kubectl-ai)
-- [Kagent CNCF Contribution](https://www.solo.io/blog/bringing-agentic-ai-to-kubernetes-contributing-kagent-to-cncf)
-
----
-
-**Plan Status**: ✅ COMPLETE (Phase 0 Research + Phase 1 Design Artifacts)
-**Next Command**: `/sp.tasks` to generate implementation task breakdown
-**Ready for Implementation**: Yes, pending task generation
+**Planning Complete**. Next step: Run `/sp.tasks` to generate actionable tasks from this plan.
